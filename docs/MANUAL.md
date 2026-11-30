@@ -317,6 +317,9 @@ Pestaña **Proyectos** en Formación, entre Logros y Entradas (`areaView.formaci
 
 Formato: fecha · qué cambió · dónde.
 
+- **2026-11-30**
+  - **Disponibilidad de producción:** una fila por mes de producción (semanas 1, 2 y 3) con la de colchón hasta la derecha (`panelDisponibilidad`, `.disprow`).
+  - **Producción por mes:** los nombres ya no se salen de la tarjeta (se acomodan en varias líneas) y los títulos se limpian con `tituloProd` (sin «Producción ·» ni «» repetidos); también en los bloques ocupados (`index.html`).
 - **2026-11-26**
   - **Clientes de Stripe y selector de periodo:** cada depósito trae sus cobros (`data.cobros`); tabla de clientes del mes o del año con CSV y selector «Ver» (`index.html`, función `stripe`).
   - **Stripe por mes:** resumen del año con un botón por mes (`stripeAnio`, `data-finmes`) y el aviso de ⟳ Stripe dice los meses (`index.html`, función `stripe`).

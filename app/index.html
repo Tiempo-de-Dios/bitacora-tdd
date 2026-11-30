@@ -96,7 +96,8 @@ body[data-area="marketing"]{--area:var(--rosa);--area-ink:var(--rosa-ink);--area
 .rprod{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .rprod section{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
 .rprod h4{margin:0;display:flex;justify-content:space-between;gap:8px;font-size:14px}.rprod h4 span{font:600 12px "IBM Plex Mono",monospace;color:var(--muted)}
-.rprod ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.rprod small{color:var(--muted);font:500 12px "IBM Plex Mono",monospace}
+.rprod section{min-width:0}.rprod ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}.rprod .cmev{white-space:normal;overflow-wrap:anywhere;padding:3px 8px;line-height:1.35}
+@media (max-width:640px){.rprod .cmev{font-size:12px;height:auto;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--c) 18%,var(--bg));box-shadow:inset 3px 0 0 var(--c)}.rprod .cmev b{display:inline}}.rprod small{color:var(--muted);font:500 12px "IBM Plex Mono",monospace}
 .agmins{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .agmins li{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
 .agmins li>div:first-child{display:flex;flex-direction:column;min-width:0}.agmins small{color:var(--muted);font-size:12.5px}
@@ -105,7 +106,8 @@ body[data-area="marketing"]{--area:var(--rosa);--area-ink:var(--rosa-ink);--area
 .agtipos input{position:absolute;opacity:0;pointer-events:none}
 .agrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.agrow label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-weight:600}.agrow label small,.sugdet small{font-weight:500;color:var(--muted)}
 @media (max-width:640px){.agrow{grid-template-columns:1fr}}
-.disp2{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.disp2{display:flex;flex-direction:column;gap:10px}.disprow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.dcel{display:flex;flex-direction:column;gap:10px;min-width:0}.dcel>.dwk{flex:1}
+@media (max-width:760px){.disprow{grid-template-columns:repeat(2,minmax(0,1fr))}.dcel{grid-column:auto!important}}
 .dwk{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
 .dwk time{font:600 12px "IBM Plex Mono",monospace;color:var(--muted)}.dwk>b{font-size:13px}
 .dwk.cabe{border-color:#1DB954;box-shadow:inset 0 0 0 1px #1DB954}.dwk.colchon{background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--muted) 10%,transparent) 8px 16px)}
@@ -2790,17 +2792,22 @@ function diasTxt(a,b){const x=fromKey(a),y=fromKey(b);return `${DIA3[x.getDay()]
 function panelDisponibilidad(){const l0=addDays(mondayOf(new Date()),7*12*dispOff),lf=addDays(l0,7*11+4),T=AGENDA.TIPOS_PROD;
   const sem=AGENDA.disponibles(todosEventos(),key(l0),12,dispTipo),hoy=key(new Date());
   const bloque=(s,b)=>{const x=s[b],ocu=x.por[0],pasado=x.dias[1]<hoy,etq=b==="A"?"Lun–Mar":s.viernesOcupado?"Mié–Jue":"Jue–Vie";
-    return ocu?`<button type="button" class="dblq ocu" data-evabrir="${esc(ocu.id)}|${x.dias[0]}" title="${esc(x.por.map(e=>e.titulo).join(" · "))}"><span>${etq}</span><b>${esc(ocu.titulo||"Ocupado")}</b></button>`
+    return ocu?`<button type="button" class="dblq ocu" data-evabrir="${esc(ocu.id)}|${x.dias[0]}" title="${esc(x.por.map(e=>e.titulo).join(" · "))}"><span>${etq}</span><b>${esc(tituloProd(ocu.titulo)||"Ocupado")}</b></button>`
       :`<button type="button" class="dblq libre" ${pasado?"disabled":""} data-evprodb="${x.dias[0]}|${x.dias[1]}"><span>${etq}</span><b>Libre</b></button>`};
   const porSemana=dispTipo!=="acustico",DN=["dom","Lun","Mar","Mié","Jue","Vie","sáb"];
   // Full band / grande: la semana completa como una sola opción (lun, mar, jue, vie; o lun a jue si el viernes está ocupado)
   const completa=s=>{const ocu=[...s.A.por,...s.B.por][0],dias=AGENDA.diasHabiles(s.A.dias[0],s.B.dias[1]),etq=dias.map(d=>DN[fromKey(d).getDay()]).join(", "),pasado=s.B.dias[1]<=hoy,on=dispSel.includes(s.lunes);
-    return ocu?`<button type="button" class="dblq ocu dfull" data-evabrir="${esc(ocu.id)}|${s.A.dias[0]}" title="${esc([...new Set([...s.A.por,...s.B.por])].map(e=>e.titulo).join(" · "))}"><span>${etq}</span><b>${esc(ocu.titulo||"Ocupada")}</b></button>`
+    return ocu?`<button type="button" class="dblq ocu dfull" data-evabrir="${esc(ocu.id)}|${s.A.dias[0]}" title="${esc([...new Set([...s.A.por,...s.B.por])].map(e=>e.titulo).join(" · "))}"><span>${etq}</span><b>${esc(tituloProd(ocu.titulo)||"Ocupada")}</b></button>`
       :`<button type="button" class="dblq libre dfull ${on?"sel":""}" role="checkbox" aria-checked="${on}" ${pasado?"disabled":""} data-dsel="${s.lunes}"><span>${etq}</span><b>${on?"✓ Seleccionada":"Toda la semana · libre"}</b></button>`};
-  const cards=sem.map(s=>{const l=fromKey(s.lunes),v=addDays(l,4),rango=`${l.getDate()} ${MESES[l.getMonth()]} – ${v.getDate()} ${MESES[v.getMonth()]}`;
+  const card=s=>{const l=fromKey(s.lunes),v=addDays(l,4),rango=`${l.getDate()} ${MESES[l.getMonth()]} – ${v.getDate()} ${MESES[v.getMonth()]}`;
     if(porSemana&&s.produccion)return `<div class="dwk ${dispSel.includes(s.lunes)?"cabe":""}"><time>${rango}</time><b>Semana ${s.n} de producción${s.viernesOcupado?" · viernes ocupado":""}</b>${completa(s)}</div>`;
     if(!s.produccion)return `<div class="dwk colchon"><time>${rango}</time><b>Semana ${s.n} · colchón</b><small>Contratiempos y grabaciones externas</small><button type="button" class="dblq ext" data-evext="${s.lunes}">+ Grabación externa</button></div>`;
-    return `<div class="dwk ${s.opciones.length?"cabe":""}"><time>${rango}</time><b>Semana ${s.n} de producción${s.viernesOcupado?" · viernes ocupado":""}</b><div class="dblqs">${bloque(s,"A")}${bloque(s,"B")}</div>${s.opciones.length?`<small class="dcabe">✓ Cabe ${esc(T[dispTipo].n.toLowerCase())}</small>`:""}</div>`}).join("");
+    return `<div class="dwk ${s.opciones.length?"cabe":""}"><time>${rango}</time><b>Semana ${s.n} de producción${s.viernesOcupado?" · viernes ocupado":""}</b><div class="dblqs">${bloque(s,"A")}${bloque(s,"B")}</div>${s.opciones.length?`<small class="dcabe">✓ Cabe ${esc(T[dispTipo].n.toLowerCase())}</small>`:""}</div>`};
+  // Una fila por mes de producción: semanas 1, 2 y 3 y, hasta la derecha, la de colchón (o las dos, una sobre otra)
+  const filas=[];sem.forEach(s=>{let f=filas[filas.length-1];
+    if(s.produccion){if(!f||f.col.length||f.prod.some(x=>x.n>=s.n))filas.push(f={prod:[],col:[]});f.prod.push(s)}
+    else{if(!f)filas.push(f={prod:[],col:[]});f.col.push(s)}});
+  const cards=filas.map(f=>`<div class="disprow">${f.prod.map(s=>`<div class="dcel" style="grid-column:${Math.min(Math.max(s.n,1),3)}">${card(s)}</div>`).join("")}${f.col.length?`<div class="dcel dcolch" style="grid-column:4">${f.col.map(card).join("")}</div>`:""}</div>`).join("");
   const cabe=sem.filter(s=>s.opciones.length).length;
   return `<div class="dpanel"><div class="disph"><div><h3>Disponibilidad de producción</h3><p>3 semanas de producción al mes: lunes-martes y jueves-viernes de 9 a 17 (el miércoles es para las demás áreas). La 4.ª semana es colchón. Toca un bloque libre para agendar.</p></div>
       <div class="dispnav"><button type="button" class="navbtn" data-disp="-1" aria-label="12 semanas antes" ${dispOff<=0?"disabled":""}>←</button><button type="button" class="navbtn" data-disp="0" ${dispOff===0?"disabled":""}>Hoy</button><button type="button" class="navbtn" data-disp="1" aria-label="12 semanas después">→</button></div></div>
@@ -2812,6 +2819,8 @@ function panelDisponibilidad(){const l0=addDays(mondayOf(new Date()),7*12*dispOf
 /* Semanas marcadas → días exactos de cada una */
 function semanasSel(){return dispSel.slice().sort().map(l=>{const s=AGENDA.semana(todosEventos(),l);return {fecha:s.A.dias[0],fin:s.B.dias[1],dias:AGENDA.diasHabiles(s.A.dias[0],s.B.dias[1])}})}
 /* Canciones en producción por mes (6 meses desde el mes del calendario): qué se produce y cuántos bloques quedan */
+/* Nombre corto de una producción: sin «», sin «Producción» al inicio (los títulos vienen de varias fuentes) */
+const tituloProd=t=>{let x=String(t||"").trim(),y;do{y=x;x=x.replace(/^«\s*|\s*»$/g,"").replace(/^Producción\s*(·\s*)?/i,"").trim()}while(x!==y);return x||"Producción"};
 function resumenProduccion(){const m0=new Date(anchor.getFullYear(),anchor.getMonth(),1),T=AGENDA.TIPOS_PROD;
   const meses=[...Array(6)].map((_,i)=>{const ini=new Date(m0.getFullYear(),m0.getMonth()+i,1),fin=new Date(ini.getFullYear(),ini.getMonth()+1,0),a=key(ini),b=key(fin);
     const prods=[...new Map(todosEventos().flatMap(ev=>ocurrencias(ev,a,b)).filter(o=>AGENDA.ocupaProduccion(o.ev)&&o.ev.tipo!=="inhabil"&&o.ini>=a).map(o=>[o.ev.id+o.ini,o])).values()].sort((x,y)=>x.ini.localeCompare(y.ini));
@@ -2819,7 +2828,7 @@ function resumenProduccion(){const m0=new Date(anchor.getFullYear(),anchor.getMo
     return {ini,prods,libres,total}});
   return `<div class="dpanel"><div class="disph"><div><h3>Producción por mes</h3><p>Canciones agendadas para producir o grabar en cada mes, y bloques de 2 días que siguen libres.</p></div></div>
     <div class="rprod">${meses.map(m=>`<section><h4>${MESES_L[m.ini.getMonth()][0].toUpperCase()+MESES_L[m.ini.getMonth()].slice(1)} ${m.ini.getFullYear()}<span>${m.prods.length} canci${m.prods.length===1?"ón":"ones"}</span></h4>
-      ${m.prods.length?`<ul>${m.prods.map(o=>`<li><button type="button" class="cmev" style="--c:${colorEv(o.ev)}" data-evabrir="${esc(o.ev.id)}|${o.ini}"><b>${fromKey(o.ini).getDate()} ${MESES[fromKey(o.ini).getMonth()]}</b> ${esc((o.ev.titulo||"").replace(/^Producción · /,""))}${o.ev.tipoProd&&T[o.ev.tipoProd]?` · ${esc(T[o.ev.tipoProd].n)}`:""}</button></li>`).join("")}</ul>`:`<p class="none" style="margin:0">Sin producciones.</p>`}
+      ${m.prods.length?`<ul>${m.prods.map(o=>`<li><button type="button" class="cmev" style="--c:${colorEv(o.ev)}" data-evabrir="${esc(o.ev.id)}|${o.ini}"><b>${fromKey(o.ini).getDate()} ${MESES[fromKey(o.ini).getMonth()]}</b> ${esc(tituloProd(o.ev.titulo))}${o.ev.tipoProd&&T[o.ev.tipoProd]?` · ${esc(T[o.ev.tipoProd].n)}`:""}</button></li>`).join("")}</ul>`:`<p class="none" style="margin:0">Sin producciones.</p>`}
       <small>${m.libres} de ${m.total} bloques libres</small></section>`).join("")}</div></div>`}
 /* ---------- Eventos: cenáculos, eventos y actividades externas (próximas 8 semanas) ---------- */
 const TIPOS_APARTADO=["evento","cenaculo","reunion","fijo","externo","inhabil"];
