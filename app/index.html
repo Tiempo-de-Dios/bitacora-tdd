@@ -4004,7 +4004,7 @@ function renderTeam(){
 async function actualizarPerfil(id,cambios){const p=perfiles.find(x=>x.id===id);if(!p)return;const antes={...p};Object.assign(p,cambios);render();
   const {data,error}=await sb.from("perfiles").update(cambios).eq("id",id).select("id");
   if(error||!data||!data.length){Object.assign(p,antes);render();
-    toast(error&&error.code==="23505"?"Ese usuario ya lo tiene otra persona.":error&&error.code==="23514"?"El usuario solo puede llevar minúsculas, números, punto y guion bajo.":"No se pudo guardar el cambio.");return}
+    toast(error&&error.code==="23505"?"Ese usuario ya lo tiene otra persona.":error&&error.code==="23514"&&cambios.usuario?"El usuario solo puede llevar minúsculas, números, punto y guion bajo.":"No se pudo guardar el cambio: "+(error?error.message:"sin respuesta"));return}
   if(perfil&&id===perfil.id){Object.assign(perfil,cambios);pintarCuenta()}
   toast("Cambio guardado.")}
 

@@ -290,6 +290,7 @@ Pestaña **Proyectos** en Formación, entre Logros y Entradas (`areaView.formaci
 | 019 | Activos |
 | 020 | Ligas limpias `/cancion/<ministerio>` |
 | 021 | Paso DistroKid (checklist de 24 pasos) |
+| **033** | Área Comunidad: ampliar los `check` de `perfiles.area`, `perfiles.areas`, `tareas.area`, `logros.area`, `solicitudes_area.area`, `proyectos.area` y `equipos.area` |
 | **032** | Aviso de gastos a Finanzas (trigger `gastos_aviso` → `crm`), `presupuestos`, índice único de depósitos de Stripe en `ingresos`, `perfiles.notif`, `push_suscripciones` y cron `bitacora-push` |
 | **031** | Formación → Proyectos: `proyectos`, `equipos`, vista `eventos_proyectos` y datos del piloto (Eleva tu música, Plataforma de formación, Cursos masivos de formación, «Equipo base»; solo si no existen) |
 | **030** | «¿Cómo te enteraste?»: `crm_asistencias.medio`, `medio_otro` y `referido`; `crm_referidos` unifica a quien invita (sin importar mayúsculas, acentos ni pequeñas diferencias, con pg_trgm) y muestra la forma mejor escrita (`nombre_puntaje`); `registro_invitan(q)` para sugerir nombres; `registro_evento`, `registro_rapido` y `crm_puerta` reciben `medio` y `quien` |
@@ -328,6 +329,8 @@ Formato: fecha · qué cambió · dónde.
   - **Área Comunidad** (`#comunidad`): turquesa `#2ABFBF`, tipos de logro «Eventos comunitarios», «Testimonios», «Crecimiento de comunidad» e «Iniciativas de servicio». Solo interfaz; falta la migración para ampliar los `check` de área en SQL. Lo pidió Karla (`index.html`).
   - **RACI sticky fix:** los nombres del equipo ahora sí quedan fijos al desplazar, cambiando `border-collapse:collapse` por `border-collapse:separate;border-spacing:0` en la tabla. Lo pidió Ceci (`index.html`).
   - **Responsables de canciones corregidos:** Ariel es el responsable por defecto de contratos (3–4), escuchas (11–12), registro/splitsheet/DistroKid (13–15) y handoff (16); los días de producción (6–10) quedan como Memo / Diego y la agenda (5) como Memo / Ariel / Diego (`campos-cancion.js`).
+  - **Migración 033 — área Comunidad en SQL:** amplía los `check` de `perfiles.area`, `perfiles.areas`, `tareas.area`, `logros.area`, `solicitudes_area.area`, `proyectos.area` y `equipos.area` para incluir `'comunidad'` (`supabase/migraciones/033_area_comunidad.sql`).
+  - **Toast de error al editar perfil:** el error 23514 (check constraint) ya no muestra siempre el mensaje de usuario; solo lo muestra cuando se está editando el campo `usuario` (`index.html`).
 
 - **2026-11-30**
   - **Disponibilidad de producción:** una fila por mes de producción (semanas 1, 2 y 3) con la de colchón hasta la derecha (`panelDisponibilidad`, `.disprow`).
