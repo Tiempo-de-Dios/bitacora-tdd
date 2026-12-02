@@ -39,7 +39,7 @@ Plataforma de trabajo de Tiempo de Dios en **pm.tiempodedios.mx**. Cada área re
 | Base de datos, sesión, archivos y tiempo real | Supabase: Postgres con RLS, Auth, Storage, Realtime y pg_cron |
 | Funciones del servidor | Supabase Edge Functions (Deno): `equipo`, `bright-task` (avisos por correo), `samply` y `crm` (correos y WhatsApp de Personas) |
 | Lecturas del día | `app/evangelio.php`, que corre en Hostinger |
-| Hosting | Hostinger: cada push a `main` se despliega solo. El `.htaccess` sirve únicamente `app/` |
+| Hosting | Hostinger: cada push a `main` se sube por FTP con GitHub Actions (`.github/workflows/desplegar.yml`). El `.htaccess` sirve únicamente `app/` |
 
 ## 3. Mapa del repositorio
 
@@ -75,7 +75,7 @@ docs/ESTRATEGIA-CORREO.md  Estrategia de correo y WhatsApp para la comunidad (pl
 2. **Cambios de base de datos:** van en una migración nueva, `supabase/migraciones/NNN_nombre.sql`, que:
    - debe poder correrse dos veces sin error (`if not exists`, `drop policy if exists`, `create or replace`);
    - se corre en Supabase → SQL Editor → **Run**. Si pregunta por RLS, elige «Run without RLS», porque la migración ya la activa.
-3. **Desplegar:** `git push origin main` y Hostinger publica en segundos.
+3. **Desplegar:** `git push origin main`; GitHub Actions sube `.htaccess` y `app/` por FTP en un par de minutos (pestaña Actions del repo).
    - **Primero corre la migración y después haz el push**, si la app nueva depende de ella.
 4. **Edge Functions:** se despliegan aparte en Supabase (Edge Functions → Deploy). Los secretos (`SAMPLY_TOKEN`, `SMTP_USER`, `SMTP_PASS`) van en Edge Functions → Secrets, **nunca en el código**.
 5. **Convenciones:**
@@ -318,7 +318,7 @@ Pestaña **Proyectos** en Formación, entre Logros y Entradas (`areaView.formaci
 Formato: fecha · qué cambió · dónde.
 
 - **2026-12-02**
-  - **Repo en la organización de GitHub:** el repo pasó de `DESSuarez/bitacora-tdd` a `Tiempo-de-Dios/bitacora-tdd`. Se actualizaron la dirección en `CLAUDE.md` y la liga «Ver script» de las migraciones (`app/index.html`). La integración Git de Hostinger se vuelve a conectar en hPanel → Git.
+  - **Repo en la organización de GitHub:** el repo pasó de `DESSuarez/bitacora-tdd` a `Tiempo-de-Dios/bitacora-tdd`. Se actualizaron la dirección en `CLAUDE.md` y la liga «Ver script» de las migraciones (`app/index.html`). La integración Git de Hostinger no logró conectar con la organización, así que el despliegue pasó a **GitHub Actions por FTP** (`.github/workflows/desplegar.yml`, secretos `FTP_SERVIDOR`, `FTP_USUARIO`, `FTP_CONTRASENA`; solo sube `.htaccess` y `app/`).
 
 - **2026-11-30**
   - **Disponibilidad de producción:** una fila por mes de producción (semanas 1, 2 y 3) con la de colchón hasta la derecha (`panelDisponibilidad`, `.disprow`).
