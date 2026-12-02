@@ -1912,13 +1912,17 @@ function egTrack(tabla,bytes){_egress.bytes+=bytes;_egress.calls++;_egress.log.p
 function egEstimar(data){try{return new Blob([JSON.stringify(data)]).size}catch(e){return JSON.stringify(data).length}}
 
 /* ---------- Egress: caché local con IndexedDB ---------- */
-const IDB_NAME="bitacora-cache",IDB_VER=1;
+const IDB_NAME="bitacora-cache",IDB_VER=2;
 let _idb=null;
 function abrirIDB(){if(_idb)return _idb;_idb=new Promise((ok,nok)=>{try{const r=indexedDB.open(IDB_NAME,IDB_VER);
-  r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains("tablas"))db.createObjectStore("tablas")};
+  r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains("tablas"))db.createObjectStore("tablas");if(!db.objectStoreNames.contains("sync"))db.createObjectStore("sync")};
   r.onsuccess=e=>ok(e.target.result);r.onerror=()=>{_idb=null;nok(r.error)}}catch(e){_idb=null;nok(e)}});return _idb}
-async function idbLeer(tabla){try{const db=await abrirIDB();return new Promise((ok,nok)=>{const tx=db.transaction("tablas","readonly");const s=tx.objectStore("tablas").get(tabla);s.onsuccess=()=>ok(s.result||null);s.onerror=()=>ok(null)})}catch(e){return null}}
-async function idbGuardar(tabla,val){try{const db=await abrirIDB();return new Promise((ok,nok)=>{const tx=db.transaction("tablas","readwrite");tx.objectStore("tablas").put(val,tabla);tx.oncomplete=()=>ok();tx.onerror=()=>ok()})}catch(e){}}
+function _idbKey(tabla){return perfil?perfil.id+"-"+tabla:tabla}
+async function idbLeer(tabla){try{const db=await abrirIDB();return new Promise((ok,nok)=>{const tx=db.transaction("tablas","readonly");const s=tx.objectStore("tablas").get(_idbKey(tabla));s.onsuccess=()=>ok(s.result||null);s.onerror=()=>ok(null)})}catch(e){return null}}
+async function idbGuardar(tabla,val){try{const db=await abrirIDB();return new Promise((ok,nok)=>{const tx=db.transaction("tablas","readwrite");tx.objectStore("tablas").put(val,_idbKey(tabla));tx.oncomplete=()=>ok();tx.onerror=()=>ok()})}catch(e){}}
+async function idbSync(tabla){try{const db=await abrirIDB();return new Promise((ok)=>{const tx=db.transaction("sync","readonly");const s=tx.objectStore("sync").get(_idbKey(tabla));s.onsuccess=()=>ok(s.result||null);s.onerror=()=>ok(null)})}catch(e){return null}}
+async function idbSetSync(tabla,ts){try{const db=await abrirIDB();return new Promise((ok)=>{const tx=db.transaction("sync","readwrite");tx.objectStore("sync").put(ts,_idbKey(tabla));tx.oncomplete=()=>ok();tx.onerror=()=>ok()})}catch(e){}}
+async function idbBorrarUsuario(){try{const db=await abrirIDB();const nombres=["tablas","sync"];for(const n of nombres){const tx=db.transaction(n,"readwrite");const s=tx.objectStore(n);const req=s.getAllKeys();await new Promise(ok=>{req.onsuccess=()=>{const keys=req.result||[];const del=db.transaction(n,"readwrite");const st=del.objectStore(n);keys.forEach(k=>st.delete(k));del.oncomplete=()=>ok()};req.onerror=()=>ok()})}}catch(e){}}
 
 /* Fechas */
 function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
@@ -3396,7 +3400,7 @@ function puedeFin(){return !!perfil&&(!!perfil.finanzas||perfil.rol==="desarroll
 function genteFin(){return perfiles.filter(p=>p.finanzas).map(p=>primerNombre(p)).join(", ")||"Finanzas"}
 function nombreDe(id){const p=perfiles.find(x=>x.id===id);return p?p.nombre:"Alguien del equipo"}
 function cargarFinanzas(){if(finCh||!sb)return;
-  const load=async()=>{const [g,i]=await Promise.all([sb.from("gastos").select("*").order("creado",{ascending:false}).limit(5000),sb.from("ingresos").select("*").order("fecha",{ascending:false}).limit(5000)]);
+  const load=async()=>{const desdeAno=new Date().getFullYear()-1+"-01-01";const [g,i]=await Promise.all([sb.from("gastos").select("*").gte("creado",desdeAno).order("creado",{ascending:false}).limit(5000),sb.from("ingresos").select("*").gte("fecha",desdeAno).order("fecha",{ascending:false}).limit(5000)]);
     const err=g.error||i.error;
     if(err)finErr=/gastos|ingresos|PGRST205|42P01/.test((err.message||"")+(err.code||""))?"Falta correr la migración 017 en Supabase para usar Finanzas.":"No se pudo leer Finanzas: "+err.message;
     else{egTrack("gastos",egEstimar(g.data));egTrack("ingresos",egEstimar(i.data));gastos=g.data||[];ingresosF=i.data||[];finErr=""}
@@ -3658,7 +3662,7 @@ async function samplyFn(body){
   if(data&&data.error)throw new Error(data.error);
   return data}
 function cargarSamplyEventos(){if(samplyCh||!sb||!puedeMusica())return;
-  sb.from("samply_eventos").select("*").order("creado",{ascending:false}).limit(300).then(({data})=>{if(data){egTrack("samply_eventos",egEstimar(data));samplyEventos=data;renderKeep()}});
+  sb.from("samply_eventos").select("id,creado,tipo,projectid,boxid,box_nombre,mensaje,autor").order("creado",{ascending:false}).limit(300).then(({data})=>{if(data){egTrack("samply_eventos",egEstimar(data));samplyEventos=data;renderKeep()}});
   samplyCh=sb.channel("rt-samply").on("postgres_changes",{event:"INSERT",schema:"public",table:"samply_eventos"},p=>{samplyEventos=[p.new,...samplyEventos];
     const c=canciones.find(x=>((x.data||{}).samply||{}).projectid===p.new.projectid);
     toast(p.new.tipo==="comment.created"?`Samply · nuevo comentario${p.new.autor?" de "+p.new.autor:""}${c?" en «"+tituloDe(c)+"»":""}`:`Samply · nueva versión subida${c?" de «"+tituloDe(c)+"»":""}: ${p.new.box_nombre||""}`);
@@ -3996,11 +4000,12 @@ $("avisosPrueba").onclick=async e=>{const b=e.currentTarget;if(!sb)return;b.disa
     const n=data&&data.enviados||0,pe=data&&data.personas||0;toast(`Te enviamos ${n} correo${n===1?"":"s"} de prueba. Hoy se avisaría a ${pe} persona${pe===1?"":"s"}.`)}
   catch(err){toast("No se pudo enviar la prueba: "+err.message)}
   finally{b.disabled=false;b.textContent="Enviarme una prueba"}};
+let _perfilesTs=0;
 async function cargarCuentas(){if(cuentasCargando||!sb)return;cuentasCargando=true;
   try{const d=await equipoFn({accion:"listar"});cuentas=new Map(d.usuarios.map(u=>[u.id,u]));cuentasErr=""}
   catch(e){cuentasErr=e.message}
   finally{cuentasCargando=false}
-  const {data}=await sb.from("perfiles").select("*");if(data){egTrack("perfiles",egEstimar(data));perfiles=data}
+  if(Date.now()-_perfilesTs>60000){const {data}=await sb.from("perfiles").select("id,nombre,usuario,rol,area,areas,foto,bio,portada,saludo,finanzas,notif");if(data){egTrack("perfiles",egEstimar(data));perfiles=data;_perfilesTs=Date.now()}}
   render()}
 function renderTeam(){
   $("teamSolic").innerHTML=solicitudesHTML();
@@ -4299,7 +4304,7 @@ function puedeCrm(){return canEdit("operativo")}
 function verMontos(){return esPM()||puedeFin()}
 function cargarCrm(){if(crmCh||!sb||!puedeCrm())return;
   const tablas=[["crm_personas",()=>crmP,v=>crmP=v],["crm_asistencias",()=>crmA,v=>crmA=v],["crm_seguimientos",()=>crmS,v=>crmS=v],["crm_donaciones",()=>crmD,v=>crmD=v],["crm_mensajes",()=>crmM,v=>crmM=v],["crm_boletines",()=>crmB,v=>crmB=v]];
-  const load=async()=>{const q=t=>t==="crm_donaciones"&&!verMontos()?Promise.resolve({data:[]}):sb.from(t).select("*").order("creado",{ascending:false}).limit(t==="crm_mensajes"?3000:20000);
+  const load=async()=>{const desdeMsj=new Date().getFullYear()-1+"-01-01";const q=t=>{if(t==="crm_donaciones"&&!verMontos())return Promise.resolve({data:[]});let r=sb.from(t).select("*").order("creado",{ascending:false});if(t==="crm_mensajes")r=r.gte("creado",desdeMsj).limit(3000);else r=r.limit(20000);return r};
     const r=await Promise.all(tablas.map(([t])=>q(t)));const e=r.find(x=>x.error);
     crmErr=e?(/crm_|PGRST205|42P01/.test((e.error.message||"")+(e.error.code||""))?"Falta correr la migración 027 en Supabase para usar Personas.":"No se pudieron leer las personas: "+e.error.message):"";
     if(!e)r.forEach((x,i)=>{egTrack(tablas[i][0],egEstimar(x.data));tablas[i][2](x.data||[])});loadedCrm=true;renderKeep()};
@@ -5143,17 +5148,32 @@ function makeCol(table){
     }),
     onSnapshot(next,fail){
       const rows=new Map();
-      let cacheUsado=false;
+      let cacheUsado=false,loaded=false;
       const emit=(fromCache)=>next({docs:[...rows.values()].map(r=>({id:r.id,data:()=>r.data})),metadata:{fromCache:!!fromCache}});
-      const load=async()=>{const {data,error}=await sb.from(table).select("id,data").limit(10000);if(error){if(!cacheUsado)fail(mapErr(error));return}
-        egTrack(table,egEstimar(data));
-        rows.clear();data.forEach(r=>rows.set(r.id,r));emit(false);
-        idbGuardar(table,[...rows.values()])};
-      // Mostrar datos locales mientras llega la red
-      idbLeer(table).then(cached=>{if(cached&&cached.length&&!rows.size){cacheUsado=true;cached.forEach(r=>rows.set(r.id,r));emit(true)}}).catch(()=>{});
+      const save=()=>{idbGuardar(table,[...rows.values()]);idbSetSync(table,new Date().toISOString())};
+      const load=async()=>{
+        const lastSync=await idbSync(table);
+        if(lastSync&&rows.size){
+          // Incremental: solo filas nuevas o actualizadas
+          const {data,error}=await sb.from(table).select("id,data,actualizado").gt("actualizado",lastSync).limit(10000);
+          if(error){if(!cacheUsado)fail(mapErr(error));return}
+          if(data.length)egTrack(table+"(inc)",egEstimar(data));
+          data.forEach(r=>rows.set(r.id,{id:r.id,data:r.data}));
+          // Detectar borrados: pedir solo ids
+          const {data:ids}=await sb.from(table).select("id").limit(10000);
+          if(ids){const vivos=new Set(ids.map(r=>r.id));for(const k of rows.keys())if(!vivos.has(k))rows.delete(k)}
+          emit(false);save()
+        } else {
+          // Primera carga completa
+          const {data,error}=await sb.from(table).select("id,data").limit(10000);if(error){if(!cacheUsado)fail(mapErr(error));return}
+          egTrack(table,egEstimar(data));
+          rows.clear();data.forEach(r=>rows.set(r.id,r));emit(false);save()
+        }
+        loaded=true};
+      idbLeer(table).then(cached=>{if(cached&&cached.length&&!loaded){cacheUsado=true;cached.forEach(r=>rows.set(r.id,r));emit(true)}}).catch(()=>{});
       const ch=sb.channel("rt-"+table).on("postgres_changes",{event:"*",schema:"public",table},p=>{
-        if(p.eventType==="DELETE"){rows.delete(p.old.id);idbGuardar(table,[...rows.values()])}
-        else{rows.set(p.new.id,{id:p.new.id,data:p.new.data});idbGuardar(table,[...rows.values()])}emit(false)})
+        if(p.eventType==="DELETE"){rows.delete(p.old.id)}
+        else{rows.set(p.new.id,{id:p.new.id,data:p.new.data})}save();emit(false)})
         .subscribe(st=>{if(st==="SUBSCRIBED")load()});
       return ()=>sb.removeChannel(ch);
     }
@@ -5251,7 +5271,7 @@ $("meBtn").onclick=()=>{acctMenu(false);if(perfil)location.hash="persona/"+perfi
 $("pwBtn").onclick=()=>{acctMenu(false);showAuth("change");$("authPass").focus()};
 $("authCancel").onclick=()=>{$("auth").hidden=true};
 // Cierra sesión aunque Supabase no responda: borra la sesión guardada en el navegador
-function cerrarSesion(){try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}location.replace(location.pathname)}
+function cerrarSesion(){try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}idbBorrarUsuario();location.replace(location.pathname)}
 $("logoutBtn").onclick=async()=>{$("logoutBtn").textContent="Cerrando sesión…";try{if(sb)await conLimite(sb.auth.signOut(),8000)}catch(e){}cerrarSesion()};
 /* Cierre de sesión tras 24 horas sin usar la app (en ninguna pestaña). La última actividad se guarda en este navegador. */
 const INACTIVO_MS=24*60*60*1000,KEY_ACT="bitacora-actividad";
@@ -5270,7 +5290,7 @@ async function start(){
   if(sesionVencida()){cerrarPorInactividad();return}
   marcarActividad(true);
   // Una sola consulta trae todos los perfiles; el del usuario se saca del resultado
-  const {data:todosP}=await sb.from("perfiles").select("*");
+  const {data:todosP}=await sb.from("perfiles").select("id,nombre,usuario,rol,area,areas,foto,bio,portada,saludo,finanzas,notif");
   if(todosP)egTrack("perfiles",egEstimar(todosP));
   perfiles=todosP||[];
   const p=perfiles.find(x=>x.id===user.id)||null;
