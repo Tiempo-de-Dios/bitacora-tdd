@@ -9,6 +9,7 @@
 //   para ver qué clientes pagaron en el mes. Sincronizar completa los depósitos viejos que aún no los tienen.
 // Cada ingreso lleva data.stripe_id (índice único, migración 032): nunca se registra dos veces el mismo depósito.
 //
+// Soporta cuentas con depósitos manuales: si Stripe rechaza el filtro por payout, busca por rango de fechas.
 // Secretos: STRIPE_SECRET_KEY (de preferencia una llave restringida con permiso de solo lectura en Payouts) y
 // STRIPE_WEBHOOK_SECRET (whsec_…, del endpoint del webhook en Stripe).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -46,18 +47,24 @@ Deno.serve(async (req) => {
   // Cobros que forman un depósito (clientes que pagaron): balance_transactions del payout con el cargo expandido.
   // Pide a la llave permiso de lectura en Balance, Charges y Customers; si no lo tiene, el depósito se registra sin clientes.
   let avisoCobros = "", completados = 0;
-  async function cobrosDe(payoutId: string): Promise<Cobro[] | null> {
+  // desdeSeg/hastaSeg: rango de fechas unix para cuentas con depósitos manuales (Stripe no deja filtrar por payout en ese modo)
+  async function cobrosDe(payoutId: string, desdeSeg?: number, hastaSeg?: number): Promise<Cobro[] | null> {
     if (!KEY) return null;
     const out: Cobro[] = [];
-    let despues = "";
+    let despues = "", porFechas = false;
     for (let i = 0; i < 20; i++) {
-      const q = new URLSearchParams({ payout: payoutId, limit: "100" });
+      const q = new URLSearchParams({ limit: "100" });
+      if (porFechas) { q.set("created[gte]", String(desdeSeg)); q.set("created[lt]", String(hastaSeg)); }
+      else q.set("payout", payoutId);
       q.append("expand[]", "data.source");
       q.append("expand[]", "data.source.customer");
       if (despues) q.set("starting_after", despues);
       const r = await fetch(`https://api.stripe.com/v1/balance_transactions?${q}`, { headers: { Authorization: `Bearer ${KEY}` } });
       const j = await r.json();
-      if (!r.ok) { avisoCobros = j?.error?.message || "Stripe no dio los cobros."; return null; }
+      if (!r.ok) {
+        if (!porFechas && desdeSeg && hastaSeg && (j?.error?.message || "").includes("manual")) { porFechas = true; out.length = 0; despues = ""; i = -1; continue; }
+        avisoCobros = j?.error?.message || "Stripe no dio los cobros."; return null;
+      }
       for (const t of (j.data || []) as Record<string, any>[]) {
         if (t.type === "payout") continue;
         const src = (t.source && typeof t.source === "object" ? t.source : {}) as Record<string, any>;
@@ -83,17 +90,16 @@ Deno.serve(async (req) => {
     return lista;
   }
 
-  async function registrar(p: Payout) {
+  async function registrar(p: Payout, desdeSeg?: number, hastaSeg?: number) {
     const { data: ya } = await admin.from("ingresos").select("id,data").eq("data->>stripe_id", p.id).maybeSingle();
     if (ya) {
-      // Ya registrado: si aún no tiene sus clientes (o les falta el enlace a Stripe), se completan
       if (!ya.data?.cobros || (ya.data.cobros.length && !ya.data.cobros[0].pid)) {
-        const cobros = await cobrosDe(p.id);
+        const cobros = await cobrosDe(p.id, desdeSeg, hastaSeg);
         if (cobros) { await admin.from("ingresos").update({ data: { ...(ya.data || {}), cobros } }).eq("id", ya.id); completados++; }
       }
       return false;
     }
-    const cobros = await cobrosDe(p.id);
+    const cobros = await cobrosDe(p.id, desdeSeg, hastaSeg);
     const moneda = (p.currency || "mxn").toUpperCase();
     const { error } = await admin.from("ingresos").insert({
       fecha: fechaMx(p.arrival_date),
@@ -136,21 +142,29 @@ Deno.serve(async (req) => {
 
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(String(body.desde || "")) ? String(body.desde) : `${new Date().getFullYear()}-01-01`;
   const gte = Math.floor(new Date(desde + "T00:00:00-06:00").getTime() / 1000);
-  let nuevos = 0, revisados = 0, despues = "";
-  const depositos: { id: string; fecha: string; monto: number; nuevo: boolean }[] = [];
+  // Recopilar todos los payouts para poder calcular rangos de fechas (depósitos manuales)
+  let despues = "";
+  const todosPayouts: Payout[] = [];
   for (let i = 0; i < 20; i++) {
     const q = new URLSearchParams({ limit: "100", status: "paid", "arrival_date[gte]": String(gte) });
     if (despues) q.set("starting_after", despues);
     const r = await fetch(`https://api.stripe.com/v1/payouts?${q}`, { headers: { Authorization: `Bearer ${KEY}` } });
     const j = await r.json();
     if (!r.ok) return json({ error: j?.error?.message || "Stripe no respondió." }, 400);
-    for (const p of (j.data || []) as Payout[]) {
-      revisados++;
-      try { const n = await registrar(p); if (n) nuevos++; depositos.push({ id: p.id, fecha: fechaMx(p.arrival_date), monto: p.amount / 100, nuevo: n }); }
-      catch (e) { return json({ error: (e as Error).message }, 500); }
-    }
+    for (const p of (j.data || []) as Payout[]) todosPayouts.push(p);
     if (!j.has_more || !j.data?.length) break;
     despues = j.data[j.data.length - 1].id;
+  }
+  todosPayouts.sort((a, b) => a.arrival_date - b.arrival_date);
+  let nuevos = 0, revisados = 0;
+  const depositos: { id: string; fecha: string; monto: number; nuevo: boolean }[] = [];
+  for (let i = 0; i < todosPayouts.length; i++) {
+    const p = todosPayouts[i];
+    const desdeSeg = i === 0 ? gte : todosPayouts[i - 1].arrival_date;
+    const hastaSeg = p.arrival_date + 86400;
+    revisados++;
+    try { const n = await registrar(p, desdeSeg, hastaSeg); if (n) nuevos++; depositos.push({ id: p.id, fecha: fechaMx(p.arrival_date), monto: p.amount / 100, nuevo: n }); }
+    catch (e) { return json({ error: (e as Error).message }, 500); }
   }
   return json({ ok: true, nuevos, revisados, desde, depositos, completados, avisoCobros });
 });
