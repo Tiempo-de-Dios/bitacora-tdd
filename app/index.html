@@ -2606,7 +2606,7 @@ const SUG_TIPOS={mejora:["✨","Mejora"],error:["🐞","Error"],idea:["💡","Id
 let sugerencias=[],sugCh=null,sugErr="",sugFiltro=null,sugTipo="mejora",migAplicadas=null,migErr="";
 function esDev(){return !!perfil&&perfil.rol==="desarrollador"}
 function cargarSugerencias(){if(sugCh||!sb)return;
-  const load=async()=>{const {data,error}=await sb.from("sugerencias").select("*").order("creado",{ascending:false}).limit(1000);
+  const load=async()=>{const {data,error}=await sb.from("sugerencias").select("id,autor,tipo,area,titulo,detalle,estado,respuesta,archivos,creado,resuelto_por").order("creado",{ascending:false}).limit(1000);
     sugErr=error?(/sugerencias|PGRST205|42P01/.test(error.message+(error.code||""))?"Falta correr la migración 026 en Supabase para usar Sugerencias.":"No se pudieron leer las sugerencias: "+error.message):"";if(!error){egTrack("sugerencias",egEstimar(data));sugerencias=data||[]}
     if(esDev()){const m=await sb.from("migraciones_aplicadas").select("nombre");migAplicadas=m.error?null:new Set((m.data||[]).map(x=>x.nombre));migErr=m.error?m.error.message:""}
     renderKeep()};
@@ -2680,7 +2680,7 @@ document.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.s
    Tabla "solicitudes_area" {id, usuario, area, nota, estado: pendiente | aprobada | rechazada}. La PM aprueba en Equipo. */
 let solicitudes=[],solicitudesCh=null;
 function cargarSolicitudes(){if(solicitudesCh||!sb)return;
-  const load=async()=>{const {data,error}=await sb.from("solicitudes_area").select("*").order("creado",{ascending:false}).limit(500);if(!error){egTrack("solicitudes_area",egEstimar(data));solicitudes=data||[];renderKeep()}};
+  const load=async()=>{const {data,error}=await sb.from("solicitudes_area").select("id,usuario,area,nota,estado,creado,resuelto,resuelto_por").order("creado",{ascending:false}).limit(500);if(!error){egTrack("solicitudes_area",egEstimar(data));solicitudes=data||[];renderKeep()}};
   solicitudesCh=sb.channel("rt-solicitudes").on("postgres_changes",{event:"*",schema:"public",table:"solicitudes_area"},p=>{
       if(p.eventType==="DELETE")solicitudes=solicitudes.filter(x=>x.id!==(p.old&&p.old.id));else{const i=solicitudes.findIndex(x=>x.id===p.new.id);if(i>=0)solicitudes[i]=p.new;else{solicitudes.unshift(p.new);if(esPM()){const q=perfiles.find(x=>x.id===p.new.usuario);toast(`${q?q.nombre:"Alguien"} pidió acceso a ${(AREAS[p.new.area]||{}).n||p.new.area}.`)}}
         if(p.eventType==="UPDATE"&&perfil&&p.new.usuario===perfil.id&&p.new.estado!=="pendiente")toast(p.new.estado==="aprobada"?`✅ Ya tienes acceso a ${(AREAS[p.new.area]||{}).n}.`:`Tu solicitud para ${(AREAS[p.new.area]||{}).n} no se aprobó.`)}
@@ -2995,11 +2995,11 @@ function artistaDe(c){const d=c.data||{},l=ligas.find(x=>x.id===c.liga);return d
 /* Liga del ministerio: /cancion/<ministerio> (fija desde la migración 020); si aún no tiene dirección, la vieja ?l=<id> */
 function ligaCancion(id){const l=ligas.find(x=>x.id===id),base=location.origin+location.pathname.replace(/[^/]*$/,"")+"cancion/";return l&&l.slug?base+l.slug:base+"?l="+id}
 function cargarCanciones(){if(cancionesCh||!sb||!puedeCanciones())return;
-  const load=async()=>{const [c,l]=await Promise.all([sb.from("canciones").select("*").order("creado",{ascending:false}).limit(2000),sb.from("ligas_artistas").select("*").order("creado",{ascending:false}).limit(1000)]);
+  const load=async()=>{const [c,l]=await Promise.all([sb.from("canciones").select("id,liga,creado,etapa,data,archivos,checklist,semana,notas,ministerio,lanzamiento,pasos_version").order("creado",{ascending:false}).limit(2000),sb.from("ligas_artistas").select("id,nombre,activa,slug,creado,creado_por").order("creado",{ascending:false}).limit(1000)]);
     const err=c.error||l.error;
     if(err)cancionesErr=/canciones|ligas_artistas|PGRST205|42P01/.test((err.message||"")+(err.code||""))?"Falta correr la migración 013 en Supabase para registrar canciones.":"No se pudieron leer las canciones: "+err.message;
     else{egTrack("canciones",egEstimar(c.data));egTrack("ligas_artistas",egEstimar(l.data));canciones=c.data||[];ligas=l.data||[];cancionesErr=""}
-    if(puedeMusica()){const g=await sb.from("agendas_artistas").select("*").order("creado",{ascending:false}).limit(500);if(!g.error)egTrack("agendas_artistas",egEstimar(g.data));agendasArt=g.error?[]:g.data||[]}
+    if(puedeMusica()){const g=await sb.from("agendas_artistas").select("id,token,tipo,nombre,cancion_id,activa,reservado,reutilizable,reservas,creado,creado_por").order("creado",{ascending:false}).limit(500);if(!g.error)egTrack("agendas_artistas",egEstimar(g.data));agendasArt=g.error?[]:g.data||[]}
     loadedC=true;renderKeep()};
   const upd=(arr,p,nueva)=>{if(p.eventType==="DELETE")return arr.filter(x=>x.id!==(p.old&&p.old.id));const i=arr.findIndex(x=>x.id===p.new.id);if(i>=0){arr[i]=p.new;return arr}nueva&&nueva(p.new);return [p.new,...arr]};
   cancionesCh=sb.channel("rt-canciones")
@@ -3400,11 +3400,11 @@ function puedeFin(){return !!perfil&&(!!perfil.finanzas||perfil.rol==="desarroll
 function genteFin(){return perfiles.filter(p=>p.finanzas).map(p=>primerNombre(p)).join(", ")||"Finanzas"}
 function nombreDe(id){const p=perfiles.find(x=>x.id===id);return p?p.nombre:"Alguien del equipo"}
 function cargarFinanzas(){if(finCh||!sb)return;
-  const load=async()=>{const desdeAno=new Date().getFullYear()-1+"-01-01";const [g,i]=await Promise.all([sb.from("gastos").select("*").gte("creado",desdeAno).order("creado",{ascending:false}).limit(5000),sb.from("ingresos").select("*").gte("fecha",desdeAno).order("fecha",{ascending:false}).limit(5000)]);
+  const load=async()=>{const desdeAno=new Date().getFullYear()-1+"-01-01";const [g,i]=await Promise.all([sb.from("gastos").select("id,creado,solicitante,estado,concepto,monto,area,categoria,fecha_requerida,fecha_pago,data").gte("creado",desdeAno).order("creado",{ascending:false}).limit(5000),sb.from("ingresos").select("id,creado,fecha,concepto,monto,area,categoria,data,registrado_por").gte("fecha",desdeAno).order("fecha",{ascending:false}).limit(5000)]);
     const err=g.error||i.error;
     if(err)finErr=/gastos|ingresos|PGRST205|42P01/.test((err.message||"")+(err.code||""))?"Falta correr la migración 017 en Supabase para usar Finanzas.":"No se pudo leer Finanzas: "+err.message;
     else{egTrack("gastos",egEstimar(g.data));egTrack("ingresos",egEstimar(i.data));gastos=g.data||[];ingresosF=i.data||[];finErr=""}
-    const pr=await sb.from("presupuestos").select("*").order("creado").limit(5000);presErr=pr.error?(/presupuestos|PGRST205|42P01/.test((pr.error.message||"")+(pr.error.code||""))?"Falta correr la migración 032 para usar el presupuesto.":pr.error.message):"";if(!pr.error){egTrack("presupuestos",egEstimar(pr.data));presupuestosF=pr.data||[]}
+    const pr=await sb.from("presupuestos").select("id,concepto,categoria,area,monto,desde,hasta,notas,creado").order("creado").limit(5000);presErr=pr.error?(/presupuestos|PGRST205|42P01/.test((pr.error.message||"")+(pr.error.code||""))?"Falta correr la migración 032 para usar el presupuesto.":pr.error.message):"";if(!pr.error){egTrack("presupuestos",egEstimar(pr.data));presupuestosF=pr.data||[]}
     loadedF=true;renderKeep()};
   const upd=(arr,p,nuevo)=>{if(p.eventType==="DELETE")return arr.filter(x=>x.id!==(p.old&&p.old.id));const i=arr.findIndex(x=>x.id===p.new.id);if(i>=0){arr[i]=p.new;return arr}nuevo&&nuevo(p.new);return [p.new,...arr]};
   finCh=sb.channel("rt-finanzas")
@@ -3733,7 +3733,7 @@ const TIPOS_ACTIVO=[["banco","Cuentas de banco","🏦","liquido"],["efectivo","E
 const TIPO_A=Object.fromEntries(TIPOS_ACTIVO.map(([k,n,i,g])=>[k,{n,i,g}]));
 let activos=[],loadedA=false,activosErr="",activosCh=null,activoEdit=null,nuevoActivo=false,filtroA="todos";
 function cargarActivos(){if(activosCh||!sb)return;
-  const load=async()=>{const {data,error}=await sb.from("activos").select("*").order("tipo").order("valor",{ascending:false}).limit(5000);
+  const load=async()=>{const {data,error}=await sb.from("activos").select("id,creado,tipo,nombre,valor,cantidad,area,responsable,ubicacion,fecha_valor,data").order("tipo").order("valor",{ascending:false}).limit(5000);
     if(error)activosErr=/activos|PGRST205|42P01/.test((error.message||"")+(error.code||""))?"Falta correr la migración 019 en Supabase para registrar activos.":"No se pudieron leer los activos: "+error.message;else{egTrack("activos",egEstimar(data));activos=data||[];activosErr=""}
     loadedA=true;renderKeep()};
   activosCh=sb.channel("rt-activos").on("postgres_changes",{event:"*",schema:"public",table:"activos"},p=>{
@@ -4304,11 +4304,11 @@ function puedeCrm(){return canEdit("operativo")}
 function verMontos(){return esPM()||puedeFin()}
 function cargarCrm(){if(crmCh||!sb||!puedeCrm())return;
   const tablas=[["crm_personas",()=>crmP,v=>crmP=v],["crm_asistencias",()=>crmA,v=>crmA=v],["crm_seguimientos",()=>crmS,v=>crmS=v],["crm_donaciones",()=>crmD,v=>crmD=v],["crm_mensajes",()=>crmM,v=>crmM=v],["crm_boletines",()=>crmB,v=>crmB=v]];
-  const load=async()=>{const desdeMsj=new Date().getFullYear()-1+"-01-01";const q=t=>{if(t==="crm_donaciones"&&!verMontos())return Promise.resolve({data:[]});let r=sb.from(t).select("*").order("creado",{ascending:false});if(t==="crm_mensajes")r=r.gte("creado",desdeMsj).limit(3000);else r=r.limit(20000);return r};
+  const load=async()=>{const desdeMsj=new Date().getFullYear()-1+"-01-01";const CRM_COLS={crm_personas:"id,nombre,telefono,correo,nacimiento,empresa,cargo,ciudad,origen,responsable,estado,proxima_accion,proxima_fecha,notas,acepta_correos,acepta_whatsapp,donador,token,creado,creado_por,referido",crm_asistencias:"id,persona,evento,fecha,estado,origen,nota,creado,marcado_por,medio,medio_otro,referido",crm_seguimientos:"id,persona,fecha,medio,responsable,resumen,interes,proxima_accion,proxima_fecha,estado,creado,creado_por",crm_donaciones:"id,persona,monto,fecha,tipo,destino,metodo,estado,evento,comprobante,notas,creado,creado_por,ingreso",crm_mensajes:"id,persona,canal,direccion,tipo,texto,evento,fecha_evento,clave,estado,wa_id,error,creado,creado_por",crm_boletines:"id,asunto,titulo,cuerpo,imagen,boton_texto,boton_liga,estado,enviados,total,enviado_en,creado,actualizado,creado_por"};const q=t=>{if(t==="crm_donaciones"&&!verMontos())return Promise.resolve({data:[]});let r=sb.from(t).select(CRM_COLS[t]||"*").order("creado",{ascending:false});if(t==="crm_mensajes")r=r.gte("creado",desdeMsj).limit(3000);else r=r.limit(20000);return r};
     const r=await Promise.all(tablas.map(([t])=>q(t)));const e=r.find(x=>x.error);
     crmErr=e?(/crm_|PGRST205|42P01/.test((e.error.message||"")+(e.error.code||""))?"Falta correr la migración 027 en Supabase para usar Personas.":"No se pudieron leer las personas: "+e.error.message):"";
     if(!e)r.forEach((x,i)=>{egTrack(tablas[i][0],egEstimar(x.data));tablas[i][2](x.data||[])});loadedCrm=true;renderKeep()};
-  const loadR=async()=>{const {data,error}=await sb.from("crm_referidos").select("*").order("veces",{ascending:false}).limit(5000);if(!error){egTrack("crm_referidos",egEstimar(data));crmR=data||[];renderKeep()}};
+  const loadR=async()=>{const {data,error}=await sb.from("crm_referidos").select("id,nombre,clave,variantes,veces,fijo,creado").order("veces",{ascending:false}).limit(5000);if(!error){egTrack("crm_referidos",egEstimar(data));crmR=data||[];renderKeep()}};
   crmCh=sb.channel("rt-crm");crmCh.on("postgres_changes",{event:"*",schema:"public",table:"crm_referidos"},()=>loadR());setTimeout(loadR,50);
   tablas.forEach(([t,get,set])=>crmCh.on("postgres_changes",{event:"*",schema:"public",table:t},p=>{let l=get();
     if(p.eventType==="DELETE")l=l.filter(x=>x.id!==(p.old&&p.old.id));else{const i=l.findIndex(x=>x.id===p.new.id);l=l.slice();if(i>=0)l[i]={...l[i],...p.new};else l.unshift(p.new)}
