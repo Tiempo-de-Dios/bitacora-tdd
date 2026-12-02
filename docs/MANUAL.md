@@ -21,6 +21,7 @@ Plataforma de trabajo de Tiempo de Dios en **pm.tiempodedios.mx**. Cada área re
 | Operativo | `#F2B33D` |
 | Legal | `#7E5BD0` |
 | Marketing | `#D9558E` |
+| Comunidad | `#2ABFBF` |
 
 **Módulos grandes:**
 - Dashboard: lecturas del día y calendario por área.
@@ -98,6 +99,7 @@ docs/ESTRATEGIA-CORREO.md  Estrategia de correo y WhatsApp para la comunidad (pl
   - Las demás no aparecen en el menú. Si alguien entra por liga, ve «No estás en X» con un botón para **solicitar acceso** (tabla `solicitudes_area`).
   - La PM aprueba en **Project Manager → Equipo**: el área se agrega a `perfiles.areas`, o queda como su área si no tenía.
 - Hoy el límite es de **interfaz**: la RLS de lectura de `tareas` y `logros` sigue abierta a todo el equipo, y la de escritura sí exige el área.
+- **«Solo las mías»** (botón en la pestaña Pendientes de cada área): filtra las tareas para mostrar solo las asignadas a quien inició sesión (tarea o subtarea con su `responsable_id`). Se guarda en la variable `soloMisTareas`; la PM no lo ve porque ella siempre necesita la vista completa.
 - **Para agregar un área nueva:**
   - **Migración:** amplía los `check` de `perfiles.area`, `perfiles.areas`, `tareas.area`, `logros.area` y `solicitudes_area.area`.
   - **`index.html`:**
@@ -184,7 +186,8 @@ docs/ESTRATEGIA-CORREO.md  Estrategia de correo y WhatsApp para la comunidad (pl
 - **Finanzas:**
   - tablas `gastos`, `ingresos` y `activos`;
   - bucket privado `finanzas`;
-  - `puede_finanzas()`.
+  - `puede_finanzas()`;
+  - **doble aprobación:** un gasto necesita 2 aprobaciones distintas para pasar a «aprobada» (no puede aprobar quien lo pidió ni repetir; `data.aprobaciones[]`; rechazo gana de inmediato y limpia las aprobaciones).
 - **Entradas de Formación:** formulario público. Las preguntas viven en `campos-entrada.js`.
 - **Temas:** Día, Noche, Retro y Auto. **Retro solo cambia la paleta** (neón sobre morado). Cualquier color nuevo se define en los tres temas.
 
@@ -319,6 +322,10 @@ Formato: fecha · qué cambió · dónde.
 
 - **2026-12-02**
   - **Repo en la organización de GitHub:** el repo pasó de `DESSuarez/bitacora-tdd` a `Tiempo-de-Dios/bitacora-tdd`. Se actualizaron la dirección en `CLAUDE.md` y la liga «Ver script» de las migraciones (`app/index.html`). La integración Git de Hostinger no logró conectar con la organización, así que el despliegue pasó a **GitHub Actions por FTP** (`.github/workflows/desplegar.yml`, secretos `FTP_SERVIDOR`, `FTP_USUARIO`, `FTP_CONTRASENA`; solo sube `.htaccess` y `app/`).
+  - **«Solo las mías»** en Pendientes de cada área: botón que filtra para ver solo las tareas asignadas a la persona (`soloMisTareas`, `asignadoA`). La PM no lo ve. Lo pidió Memo (`index.html`).
+  - **Doble aprobación de gastos:** una solicitud necesita 2 aprobaciones de personas distintas para pasar a «aprobada»; no se puede aprobar la propia; un rechazo gana de inmediato y limpia las aprobaciones parciales. Se guarda en `data.aprobaciones[]`. Lo pidió Karla (`index.html`).
+  - **Área Comunidad** (`#comunidad`): turquesa `#2ABFBF`, tipos de logro «Eventos comunitarios», «Testimonios», «Crecimiento de comunidad» e «Iniciativas de servicio». Solo interfaz; falta la migración para ampliar los `check` de área en SQL. Lo pidió Karla (`index.html`).
+  - **RACI sticky fix:** los nombres del equipo ahora sí quedan fijos al desplazar, cambiando `border-collapse:collapse` por `border-collapse:separate;border-spacing:0` en la tabla. Lo pidió Ceci (`index.html`).
 
 - **2026-11-30**
   - **Disponibilidad de producción:** una fila por mes de producción (semanas 1, 2 y 3) con la de colchón hasta la derecha (`panelDisponibilidad`, `.disprow`).

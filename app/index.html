@@ -27,6 +27,7 @@ if(localStorage.getItem("bitacora-lateral")==="oculta")document.documentElement.
   --sea-text:#3A6A6F; --baby-ink:#2B7B8A; --baby-soft:#E3F3F6; --flame-soft:#FFE7E1; --sea-soft:#E2EEEF;
   --sol-ink:#8A5A00; --sol-soft:#FDF1D8; --pmc:#1B1C1A;
   --lav:#7E5BD0; --lav-ink:#5E3FAE; --lav-soft:#EEE8FA; --rosa:#D9558E; --rosa-ink:#B23A70; --rosa-soft:#FBE6EF;
+  --turq:#2ABFBF; --turq-ink:#1A8A8A; --turq-soft:#DFF5F5;
   --band:#1B1C1A;
   --area:var(--sea); --area-ink:var(--sea-text); --area-soft:var(--sea-soft); --on-area:#FFFFFF;
   --display:"Archivo","Arial Black","Helvetica Neue",Arial,sans-serif;
@@ -35,10 +36,10 @@ if(localStorage.getItem("bitacora-lateral")==="oculta")document.documentElement.
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#1B1C1A; --surface:#242623; --fg:#F5F7F6; --muted:#A3ADAC; --line:#353835;
-  --sea-text:#8CC3C8; --baby-ink:#98D5E0; --baby-soft:#203033; --flame-soft:#3A2019; --sea-soft:#1F3133; --sol-ink:#F2B33D; --sol-soft:#352B17; --pmc:#4A4F4B; --band:#121311; --lav:#9A7BE6; --lav-ink:#B9A3EE; --lav-soft:#2A2440; --rosa:#E06A9C; --rosa-ink:#F08BB7; --rosa-soft:#3A1F2B; color-scheme:dark}}
+  --sea-text:#8CC3C8; --baby-ink:#98D5E0; --baby-soft:#203033; --flame-soft:#3A2019; --sea-soft:#1F3133; --sol-ink:#F2B33D; --sol-soft:#352B17; --pmc:#4A4F4B; --band:#121311; --lav:#9A7BE6; --lav-ink:#B9A3EE; --lav-soft:#2A2440; --rosa:#E06A9C; --rosa-ink:#F08BB7; --rosa-soft:#3A1F2B; --turq:#3DD6D6; --turq-ink:#3DD6D6; --turq-soft:#1A3333; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#1B1C1A; --surface:#242623; --fg:#F5F7F6; --muted:#A3ADAC; --line:#353835;
-  --sea-text:#8CC3C8; --baby-ink:#98D5E0; --baby-soft:#203033; --flame-soft:#3A2019; --sea-soft:#1F3133; --sol-ink:#F2B33D; --sol-soft:#352B17; --pmc:#4A4F4B; --band:#121311; --lav:#9A7BE6; --lav-ink:#B9A3EE; --lav-soft:#2A2440; --rosa:#E06A9C; --rosa-ink:#F08BB7; --rosa-soft:#3A1F2B; color-scheme:dark}
+  --sea-text:#8CC3C8; --baby-ink:#98D5E0; --baby-soft:#203033; --flame-soft:#3A2019; --sea-soft:#1F3133; --sol-ink:#F2B33D; --sol-soft:#352B17; --pmc:#4A4F4B; --band:#121311; --lav:#9A7BE6; --lav-ink:#B9A3EE; --lav-soft:#2A2440; --rosa:#E06A9C; --rosa-ink:#F08BB7; --rosa-soft:#3A1F2B; --turq:#3DD6D6; --turq-ink:#3DD6D6; --turq-soft:#1A3333; color-scheme:dark}
 /* ---------- Tema Retro 80s: solo la paleta de colores (neón sobre morado oscuro), mismo diseño y tipografía ---------- */
 :root[data-theme="retro"]{
   --night:#0B0221; --flame:#FF2E88; --baby:#00E5FF; --sea:#2BFF88; --sol:#FFE600;
@@ -46,6 +47,7 @@ if(localStorage.getItem("bitacora-lateral")==="oculta")document.documentElement.
   --sea-text:#2BFF88; --baby-ink:#00E5FF; --baby-soft:#06283B; --flame-soft:#3A0A2A; --sea-soft:#08301F;
   --sol-ink:#FFE600; --sol-soft:#3A3305; --pmc:#7B2CFF; --band:#05010F;
   --lav:#B266FF; --lav-ink:#C99BFF; --lav-soft:#24104A; --rosa:#FF6EC7; --rosa-ink:#FF9AD8; --rosa-soft:#3A0A2E;
+  --turq:#00FFE5; --turq-ink:#00FFE5; --turq-soft:#053A35;
   color-scheme:dark}
 :root[data-theme="retro"] body{background:radial-gradient(1200px 600px at 70% -10%,#2A0B5A 0%,transparent 60%),var(--bg)}
 :root[data-theme="retro"] .band{background:linear-gradient(180deg,#05010F 0%,#1A0640 70%,#3A0A5C 100%)}
@@ -57,6 +59,7 @@ body[data-area="audiovisual"]{--area:var(--baby);--area-ink:var(--baby-ink);--ar
 body[data-area="operativo"]{--area:var(--sol);--area-ink:var(--sol-ink);--area-soft:var(--sol-soft);--on-area:#1B1C1A}
 body[data-area="legal"]{--area:var(--lav);--area-ink:var(--lav-ink);--area-soft:var(--lav-soft);--on-area:#FFFFFF}
 body[data-area="marketing"]{--area:var(--rosa);--area-ink:var(--rosa-ink);--area-soft:var(--rosa-soft);--on-area:#FFFFFF}
+body[data-area="comunidad"]{--area:var(--turq);--area-ink:var(--turq-ink);--area-soft:var(--turq-soft);--on-area:#1B1C1A}
 .dtipos{margin:4px 0 10px}
 .trivcard{max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px}
 .trhead{display:flex;align-items:center;gap:10px}.trk{font:700 12px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
@@ -424,7 +427,7 @@ body.arrastrando,body.arrastrando *{cursor:grabbing!important}
 /* Personas, fotos y perfil */
 .av{width:22px;height:22px;border-radius:50%;object-fit:cover;background:var(--flame);color:#fff;display:inline-grid;place-items:center;font-weight:800;font-size:10px;flex:none;overflow:hidden;font-style:normal}
 .av.md{width:36px;height:36px;font-size:14px}.av.lg{width:72px;height:72px;font-size:26px}.av.xl{width:128px;height:128px;font-size:44px}.av.xxl{display:inline-grid}
-.av[data-a="formacion"]{background:var(--sea)}.av[data-a="operativo"]{background:var(--sol);color:#1B1C1A}.av[data-a="audiovisual"]{background:var(--baby);color:#1B1C1A}
+.av[data-a="formacion"]{background:var(--sea)}.av[data-a="operativo"]{background:var(--sol);color:#1B1C1A}.av[data-a="audiovisual"]{background:var(--baby);color:#1B1C1A}.av[data-a="comunidad"]{background:var(--turq);color:#1B1C1A}
 a.chip.who{text-decoration:none}a.chip.who:hover{filter:brightness(.95)}
 .chip.who.has-av::before{display:none}
 .chip.who .av{width:16px;height:16px;font-size:9px}
@@ -1279,7 +1282,7 @@ button.cmore:hover{color:var(--fg)}
 #vProy .raci td.it,#vProy .raci thead th:first-child{position:sticky;left:0;z-index:1;background:var(--bg)}
 #vProy .raci thead th:first-child{z-index:3;background:var(--surface)}
 #vProy .raci tr.grp td{position:sticky;left:0}
-#vProy table.raci{border-collapse:collapse;width:100%;min-width:520px}
+#vProy table.raci{border-collapse:separate;border-spacing:0;width:100%;min-width:520px}
 #vProy .raci th,#vProy .raci td{padding:6px;border-top:1px solid var(--line);text-align:center;vertical-align:middle}
 #vProy .raci thead th{border-top:0;font-size:12.5px;font-weight:800;max-width:120px;line-height:1.2}
 #vProy .raci thead th small{display:block;font-weight:500;color:var(--muted);font-size:11px}
@@ -1608,6 +1611,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
     <a href="#operativo" data-route="operativo" style="--c:var(--sol);--on:#1B1C1A"><span class="ic" data-ic="operativo"></span><span class="lb">Operativo</span><span class="cnt" data-cnt="operativo"></span></a>
     <a href="#legal" data-route="legal" style="--c:var(--lav);--on:#fff"><span class="ic" data-ic="legal"></span><span class="lb">Legal</span><span class="cnt" data-cnt="legal"></span></a>
     <a href="#marketing" data-route="marketing" style="--c:var(--rosa);--on:#fff"><span class="ic" data-ic="marketing"></span><span class="lb">Marketing</span><span class="cnt" data-cnt="marketing"></span></a>
+    <a href="#comunidad" data-route="comunidad" style="--c:var(--turq);--on:#1B1C1A"><span class="ic" data-ic="comunidad"></span><span class="lb">Comunidad</span><span class="cnt" data-cnt="comunidad"></span></a>
     <a href="#" id="navPedir" class="navpedir" style="--c:var(--muted);--on:var(--bg)" hidden><span class="ic">＋</span><span class="lb">Pedir otra área</span></a>
     <div class="sidesec">General</div>
     <a href="#equipo" data-route="equipo" style="--c:#6E7A79;--on:#fff"><span class="ic" data-ic="equipo"></span><span class="lb">Equipo</span></a>
@@ -1663,7 +1667,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
       <datalist id="projList"></datalist><datalist id="whoList"></datalist>
       <div class="progress" id="progress"></div>
       <div id="carry"></div>
-      <div><h3 class="section-h">Tareas de la semana</h3><ul class="list" id="taskList"></ul></div>
+      <div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 class="section-h" style="margin:0">Tareas de la semana</h3><button type="button" class="efil" id="soloMisBtn" data-solomistareas="1" aria-pressed="false" style="font-size:12px;padding:3px 10px">Solo las mías</button></div><ul class="list" id="taskList"></ul></div>
     </section>
 
     <!-- Reporte diario -->
@@ -1863,7 +1867,8 @@ const AREAS={
   audiovisual:{n:"Audiovisual",c:"var(--baby)",on:"#1B1C1A",rgb:[120,196,210],tipos:["Video en vivo","Podcast","Video musical","Reels","Videos de formación"],ph:{titulo:"Ej. título del video, episodio o reel",nota:"Ej. vistas, duración, plataforma",testi:"Lo que alguien compartió sobre el video o comentarios importantes que dejaron. Después puedes agregar más."}},
   operativo:{n:"Operativo",c:"var(--sol)",on:"#1B1C1A",rgb:[214,150,30],tipos:["Eventos organizados","Logística","Procesos y administración","Apoyo a otras áreas"],ph:{titulo:"Ej. evento, proceso o gestión que se concluyó",nota:"Ej. sede, proveedores, presupuesto, personas atendidas",testi:"Lo que alguien compartió sobre el evento o el apoyo recibido. Después puedes agregar más."}},
   legal:{n:"Legal",c:"var(--lav)",on:"#fff",rgb:[126,91,208],tipos:["Registros INDAUTOR / SACM","Splitsheets firmados","Contratos","Otro trámite"],ph:{titulo:"Ej. registro de la canción o contrato firmado",nota:"Ej. número de registro, autores, porcentajes",testi:"Comentarios sobre el trámite. Después puedes agregar más."}},
-  marketing:{n:"Marketing",c:"var(--rosa)",on:"#fff",rgb:[217,85,142],tipos:["Lanzamientos","Campañas","Contenido","Colaboraciones"],ph:{titulo:"Ej. lanzamiento de la canción o campaña",nota:"Ej. reproducciones, alcance, plataformas",testi:"Lo que alguien compartió sobre el lanzamiento. Después puedes agregar más."}}
+  marketing:{n:"Marketing",c:"var(--rosa)",on:"#fff",rgb:[217,85,142],tipos:["Lanzamientos","Campañas","Contenido","Colaboraciones"],ph:{titulo:"Ej. lanzamiento de la canción o campaña",nota:"Ej. reproducciones, alcance, plataformas",testi:"Lo que alguien compartió sobre el lanzamiento. Después puedes agregar más."}},
+  comunidad:{n:"Comunidad",c:"var(--turq)",on:"#1B1C1A",rgb:[42,191,191],tipos:["Eventos comunitarios","Testimonios","Crecimiento de comunidad","Iniciativas de servicio"],ph:{titulo:"Ej. evento comunitario, grupo o iniciativa",nota:"Ej. asistentes, lugar, impacto, aprendizajes",testi:"Lo que alguien compartió sobre la experiencia. Después puedes agregar más."}}
 };
 const AREA_IDS=Object.keys(AREAS);
 const AREA_ICON={
@@ -1873,6 +1878,7 @@ const AREA_ICON={
  operativo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M9 11l2 2 4-4M9 17h6"/></svg>',
  legal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M4 7h16M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></svg>',
  marketing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4a1 1 0 0 0 1 1h3l6 4V5L7 9H4a1 1 0 0 0-1 1zM17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
+ comunidad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><path d="M12 8c-3 0-5.5 2-5.5 4.5V14h11v-1.5C17.5 10 15 8 12 8z"/><circle cx="5" cy="11" r="2"/><path d="M5 13c-2 0-3.5 1.3-3.5 3V17h5"/><circle cx="19" cy="11" r="2"/><path d="M19 13c2 0 3.5 1.3 3.5 3V17h-5"/></svg>',
  pm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  equipo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.5 4.5 4"/></svg>'};
 AREA_ICON.persona=AREA_ICON.equipo;
@@ -1894,8 +1900,8 @@ const DOT_CHECK='<svg viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8
 const DOT_STAR='<svg viewBox="0 0 18 18"><path d="M9 1.8l2.1 4.3 4.7.6-3.4 3.3.8 4.7L9 12.4l-4.2 2.3.8-4.7L2.2 6.7l4.7-.6z" fill="var(--flame)"/></svg>';
 
 let sb=null,perfil=null,perfiles=[],db=null,tasksCol=null,logrosCol=null,tasks=[],logros=[],loadedT=false,loadedL=false;
-let route="formacion",areaView={formacion:"tasks",musica:"tasks",audiovisual:"tasks",operativo:"tasks",legal:"tasks",marketing:"tasks"},pmView="week";
-let anchor=new Date(),open=new Set(),openTesti=new Set(),pendingDel=null,personaId=null,enfocarInvitar=false;
+let route="formacion",areaView={formacion:"tasks",musica:"tasks",audiovisual:"tasks",operativo:"tasks",legal:"tasks",marketing:"tasks",comunidad:"tasks"},pmView="week";
+let anchor=new Date(),open=new Set(),openTesti=new Set(),pendingDel=null,personaId=null,enfocarInvitar=false,soloMisTareas=false;
 let cuentas=null,cuentasErr="",cuentasCargando=false;
 
 /* Fechas */
@@ -2197,17 +2203,20 @@ function tabCounts(a){const ws=weekStart(),ms=monthStart(),r=monthRange(ms);
 
 /* Pendientes */
 function renderTasks(){
-  const a=route,ws=weekStart(),wt=weekTasksOf(a,ws);
+  const a=route,ws=weekStart(),wtAll=weekTasksOf(a,ws),pid=perfil&&perfil.id;
+  const wt=soloMisTareas&&pid?wtAll.filter(t=>asignadoA(t,pid)||t.subtareas.some(s=>asignadoA(s,pid))):wtAll;
   const items=wt.reduce((n,t)=>n+(t.subtareas.length||1),0);
   const doneItems=wt.reduce((n,t)=>n+(t.subtareas.length?t.subtareas.filter(s=>s.hecha).length:(t.hecha?1:0)),0);
   const pct=items?Math.round(doneItems/items*100):0;
   $("progress").innerHTML=wt.length?`<div class="meta"><div class="big">${wt.filter(t=>t.hecha).length}<small> de ${wt.length} tareas listas</small></div><div class="status">${doneItems}/${items} pasos · ${pct}%</div></div><div class="bar"><i style="width:${pct}%"></i></div>`:"";
-  const wk=key(ws);const old=areaTasks(a).filter(t=>!t.hecha&&t.semana<wk);
+  const wk=key(ws);const oldAll=areaTasks(a).filter(t=>!t.hecha&&t.semana<wk);
+  const old=soloMisTareas&&pid?oldAll.filter(t=>asignadoA(t,pid)||t.subtareas.some(s=>asignadoA(s,pid))):oldAll;
   $("carry").innerHTML=old.length&&loadedT?`<div class="carry"><h3 class="section-h" style="margin:0;color:var(--flame)">Quedaron pendientes de semanas anteriores</h3>${old.map(t=>`<div class="row"><span>${esc(t.titulo)} ${whoChip(t.responsable,t.responsable_id)}</span><button class="btn ghost sm" data-move="${t.id}">Pasar a esta semana</button></div>`).join("")}</div>`:"";
+  $("soloMisBtn").setAttribute("aria-pressed",soloMisTareas);$("soloMisBtn").hidden=esPM();
   fillSelect($("newWho"),opcionesPersona(a,""));
   const L=$("taskList");
   if(!loadedT){L.innerHTML="";return}
-  if(!wt.length){L.innerHTML=`<li class="empty"><strong>Sin pendientes esta semana</strong><p>Escribe la primera tarea arriba y agrégale subtareas con el botón +. Cada vez que palomees algo, quedará en el Reporte diario con el día y la hora exactos.</p></li>`;return}
+  if(!wt.length){L.innerHTML=soloMisTareas?`<li class="empty"><strong>No tienes tareas asignadas esta semana</strong><p>Las tareas sin tu nombre no aparecen con este filtro.</p></li>`:`<li class="empty"><strong>Sin pendientes esta semana</strong><p>Escribe la primera tarea arriba y agrégale subtareas con el botón +. Cada vez que palomees algo, quedará en el Reporte diario con el día y la hora exactos.</p></li>`;return}
   L.innerHTML=listaTareas(wt)}
 /* Vencimiento: "vence" (YYYY-MM-DD) si se eligió; si no, el viernes de su semana. Los avisos por correo usan la misma regla. */
 function venceDe(t){return t.vence||key(addDays(fromKey(t.semana),4))}
@@ -3408,19 +3417,23 @@ function formGasto(){const hoy=key(new Date());
     <label class="c6"><span>Notas <small>(opcional)</small></span><textarea id="gNotas" maxlength="1000" rows="2" placeholder="Detalles, cotizaciones comparadas, urgencia…"></textarea></label>
     <label class="c6"><span>Cotización o factura <small>(opcional, PDF o imagen)</small></span><input type="file" id="gArch" multiple accept=".pdf,.png,.jpg,.jpeg,.heic,.xml,.xlsx,.docx"></label>
     <div class="row"><span class="dlnote">La revisa ${esc(genteFin())}. Te avisamos aquí cuando cambie de estado.</span><button type="button" class="btn ghost" data-gnuevo="0">Cancelar</button><button class="btn" type="submit">Enviar solicitud</button></div></form>`}
-function gastoCard(g){const yo=perfil&&g.solicitante===perfil.id,d=g.data||{};
+function aprobacionesG(g){return (g.data||{}).aprobaciones||[]}
+function gastoCard(g){const yo=perfil&&g.solicitante===perfil.id,d=g.data||{},ap=aprobacionesG(g);
   return `<li><button type="button" class="gcard ${gastoSel===g.id?"abierta":""} e-${esc(g.estado)}" data-gasto="${esc(g.id)}">
-    <div class="gtop">${pillG(g.estado)}${g.area&&AREAS[g.area]?`<span class="chip" style="background:${AREAS[g.area].c};color:${AREAS[g.area].on};border-color:transparent">${AREAS[g.area].n}</span>`:""}${g.categoria?`<span class="chip">${esc(g.categoria)}</span>`:""}<time>${fechaHora(g.creado)}</time></div>
+    <div class="gtop">${pillG(g.estado)}${g.estado==="pendiente"&&ap.length?`<span class="chip" style="background:var(--lav-soft);color:var(--lav-ink);border-color:transparent">✓ ${ap.length}/2</span>`:""}${g.area&&AREAS[g.area]?`<span class="chip" style="background:${AREAS[g.area].c};color:${AREAS[g.area].on};border-color:transparent">${AREAS[g.area].n}</span>`:""}${g.categoria?`<span class="chip">${esc(g.categoria)}</span>`:""}<time>${fechaHora(g.creado)}</time></div>
     <div class="gmid"><strong>${esc(g.concepto)}</strong><b class="gmonto">${dinero(g.monto)}</b></div>
     <div class="tmeta"><span>${yo?"Tú":esc(nombreDe(g.solicitante))}</span>${d.beneficiario?`<span>→ ${esc(d.beneficiario)}</span>`:""}${g.fecha_requerida&&g.estado!=="pagada"?`<span>Para el ${shortDate(g.fecha_requerida)}</span>`:""}${g.fecha_pago?`<span>Pagada el ${shortDate(g.fecha_pago)}</span>`:""}${(d.archivos||[]).length?`<span>📎 ${(d.archivos||[]).length}</span>`:""}</div></button>
     ${gastoSel===g.id?detalleGasto(g):""}</li>`}
 function detalleGasto(g){const d=g.data||{},fin=puedeFin(),yo=perfil&&g.solicitante===perfil.id,arch=d.archivos||[],pago=d.pago||{};
+  const ap=aprobacionesG(g),yaAprobo=perfil&&ap.some(a=>a.por_id===perfil.id),esMia=yo;
+  const puedeAprobar=fin&&!esMia&&!yaAprobo;
+  const apHTML=ap.length?`<div class="full"><dt>Aprobaciones</dt><dd>${ap.map(a=>`<span class="chip" style="background:var(--lav-soft);color:var(--lav-ink);border-color:transparent">✓ ${esc(a.por)} · ${fechaHora(a.cuando)}</span>`).join(" ")}</dd></div>`:"";
   return `<div class="gdet">
     <dl class="gdl"><div><dt>Pidió</dt><dd>${esc(nombreDe(g.solicitante))}</dd></div><div><dt>Monto</dt><dd>${dinero(g.monto)}</dd></div>
       ${d.beneficiario?`<div><dt>Beneficiario</dt><dd>${esc(d.beneficiario)}</dd></div>`:""}<div><dt>Forma de pago</dt><dd>${esc(d.metodo||"—")}</dd></div>
       ${d.cuenta?`<div class="full"><dt>Datos para el pago</dt><dd>${esc(d.cuenta)}</dd></div>`:""}${d.notas?`<div class="full"><dt>Notas</dt><dd class="etexto">${esc(d.notas)}</dd></div>`:""}
       ${g.estado==="pagada"?`<div><dt>Pagada el</dt><dd>${g.fecha_pago?shortDate(g.fecha_pago)+" "+fromKey(g.fecha_pago).getFullYear():"—"}</dd></div><div><dt>Método</dt><dd>${esc(pago.metodo||"—")}</dd></div>${pago.referencia?`<div><dt>Referencia</dt><dd>${esc(pago.referencia)}</dd></div>`:""}${pago.notas?`<div class="full"><dt>Notas del pago</dt><dd>${esc(pago.notas)}</dd></div>`:""}`:""}
-      ${d.motivo?`<div class="full"><dt>Motivo del rechazo</dt><dd>${esc(d.motivo)}</dd></div>`:""}</dl>
+      ${d.motivo?`<div class="full"><dt>Motivo del rechazo</dt><dd>${esc(d.motivo)}</dd></div>`:""}${apHTML}</dl>
     ${arch.length?`<div class="edocs">${arch.map(archFin).join("")}</div>`:""}
     ${(d.historial||[]).length?`<ol class="ghist">${d.historial.map(h=>`<li><b>${esc((ESTADO_G[h.estado]||{n:h.estado}).n)}</b> · ${esc(h.por||"")} · ${fechaHora(h.cuando)}${h.nota?` · ${esc(h.nota)}`:""}</li>`).join("")}</ol>`:""}
     ${pagoForm===g.id?`<form class="gpago" id="pagoForm" data-gid="${esc(g.id)}"><h4>Registrar pago realizado</h4>
@@ -3432,8 +3445,12 @@ function detalleGasto(g){const d=g.data||{},fin=puedeFin(),yo=perfil&&g.solicita
         <label class="full"><span>Notas <small>(opcional)</small></span><input class="field" id="pNotas" maxlength="300"></label>
         <div class="row full"><button type="button" class="btn ghost sm" data-gpago="">Cancelar</button><button class="btn sm" type="submit">✓ Pago realizado</button></div></form>`:""}
     <div class="gacts">
-      ${fin&&g.estado==="pendiente"?`<button type="button" class="btn sm" data-gestado="${esc(g.id)}|aprobada">Aprobar</button><button type="button" class="btn ghost sm" data-gestado="${esc(g.id)}|rechazada">Rechazar</button>`:""}
-      ${fin&&(g.estado==="pendiente"||g.estado==="aprobada")&&pagoForm!==g.id?`<button type="button" class="btn sm gpagar" data-gpago="${esc(g.id)}">💸 Marcar pago realizado</button>`:""}
+      ${fin&&g.estado==="pendiente"&&esMia?`<span class="ehint">No puedes aprobar tu propia solicitud.</span>`:""}
+      ${fin&&g.estado==="pendiente"&&!esMia&&yaAprobo?`<span class="ehint">Ya aprobaste esta solicitud (${ap.length}/2). Falta otra persona de Finanzas.</span>`:""}
+      ${g.estado==="pendiente"&&puedeAprobar?`<button type="button" class="btn sm" data-gestado="${esc(g.id)}|aprobada">Aprobar${ap.length?" (2.ª)":""}</button><button type="button" class="btn ghost sm" data-gestado="${esc(g.id)}|rechazada">Rechazar</button>`:""}
+      ${g.estado==="pendiente"&&fin&&!puedeAprobar&&!esMia&&!yaAprobo?`<button type="button" class="btn ghost sm" data-gestado="${esc(g.id)}|rechazada">Rechazar</button>`:""}
+      ${fin&&g.estado==="aprobada"&&pagoForm!==g.id?`<button type="button" class="btn sm gpagar" data-gpago="${esc(g.id)}">💸 Marcar pago realizado</button>`:""}
+      ${fin&&g.estado==="pendiente"&&pagoForm!==g.id?`<button type="button" class="btn sm gpagar" data-gpago="${esc(g.id)}">💸 Marcar pago realizado</button>`:""}
       ${fin&&(g.estado==="pagada"||g.estado==="rechazada")?`<button type="button" class="btn ghost sm" data-gestado="${esc(g.id)}|aprobada">Regresar a aprobada</button>`:""}
       ${yo&&g.estado==="pendiente"?`<button type="button" class="btn ghost sm" data-gestado="${esc(g.id)}|cancelada">Cancelar mi solicitud</button>`:""}
       ${fin?`<button type="button" class="icon del" data-gborrar="${esc(g.id)}" aria-label="Borrar solicitud" title="Borrar solicitud">${ICON_DEL}</button>`:""}
@@ -3558,13 +3575,23 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(ds.gnuevo!==undefined){nuevoGasto=ds.gnuevo==="1";render();if(nuevoGasto)setTimeout(()=>$("gConcepto").focus(),30);return}
   if(ds.gfiltro){filtroG=ds.gfiltro;render();return}
   if(ds.gmias){soloMias=!soloMias;render();return}
+  if(ds.solomistareas){soloMisTareas=!soloMisTareas;render();return}
   if(ds.gasto){gastoSel=gastoSel===ds.gasto?null:ds.gasto;pagoForm=null;render();return}
   if(ds.farch){abrirArchivo(ds.farch,"finanzas");return}
   if(ds.gpago!==undefined){pagoForm=ds.gpago||null;render();return}
   if(ds.gestado){const [id,est]=ds.gestado.split("|"),g=gastos.find(x=>x.id===id);if(!g)return;let nota="";
     if(est==="rechazada"){nota=window.prompt("¿Por qué se rechaza? (lo verá quien la pidió)","");if(nota===null)return}
     if(est==="cancelada"&&!confirm("¿Cancelar tu solicitud?"))return;
-    const d={...(g.data||{}),historial:historial(g,est,nota)};if(est==="rechazada")d.motivo=nota;if(est==="aprobada")delete d.motivo;
+    if(est==="aprobada"&&g.estado==="pendiente"){
+      if(perfil&&g.solicitante===perfil.id){toast("No puedes aprobar tu propia solicitud.");return}
+      const ap=[...((g.data||{}).aprobaciones||[])];
+      if(perfil&&ap.some(a=>a.por_id===perfil.id)){toast("Ya aprobaste esta solicitud.");return}
+      ap.push({por:perfil?perfil.nombre:"",por_id:perfil?perfil.id:"",cuando:new Date().toISOString()});
+      if(ap.length<2){const d={...(g.data||{}),aprobaciones:ap,historial:historial(g,"aprobacion_parcial",`${perfil?perfil.nombre:""} (1 de 2)`)};delete d.motivo;
+        guardarGasto(id,{data:d},`Primera aprobación registrada (${perfil?perfil.nombre:""}). Falta una más.`);return}
+      const d={...(g.data||{}),aprobaciones:ap,historial:historial(g,"aprobada",ap.map(a=>a.por).join(" y "))};delete d.motivo;
+      guardarGasto(id,{estado:"aprobada",data:d},"Solicitud aprobada (2 de 2).");return}
+    const d={...(g.data||{}),historial:historial(g,est,nota)};if(est==="rechazada"){d.motivo=nota;d.aprobaciones=[]}if(est==="cancelada")d.aprobaciones=[];if(est==="aprobada")delete d.motivo;
     const cambios={estado:est,data:d};if(est!=="pagada")cambios.fecha_pago=null;
     guardarGasto(id,cambios,{aprobada:"Solicitud aprobada.",rechazada:"Solicitud rechazada.",cancelada:"Solicitud cancelada."}[est]);return}
   if(ds.gborrar){const g=gastos.find(x=>x.id===ds.gborrar);if(!g||!confirm(`¿Borrar la solicitud «${g.concepto}»? No se puede deshacer.`))return;
