@@ -1904,6 +1904,22 @@ let route="formacion",areaView={formacion:"tasks",musica:"tasks",audiovisual:"ta
 let anchor=new Date(),open=new Set(),openTesti=new Set(),pendingDel=null,personaId=null,enfocarInvitar=false,soloMisTareas=false;
 let cuentas=null,cuentasErr="",cuentasCargando=false;
 
+/* ---------- Egress: modo diagnóstico (?diag=1) ---------- */
+const DIAG=new URLSearchParams(location.search).has("diag");
+const _egress={bytes:0,calls:0,log:[]};
+function egTrack(tabla,bytes){_egress.bytes+=bytes;_egress.calls++;_egress.log.push({t:Date.now(),tabla,bytes});
+  if(DIAG)console.log(`[egress] ${tabla}: ${(bytes/1024).toFixed(1)} KB  (acum: ${(_egress.bytes/1024).toFixed(1)} KB, ${_egress.calls} llamadas)`)}
+function egEstimar(data){try{return new Blob([JSON.stringify(data)]).size}catch(e){return JSON.stringify(data).length}}
+
+/* ---------- Egress: caché local con IndexedDB ---------- */
+const IDB_NAME="bitacora-cache",IDB_VER=1;
+let _idb=null;
+function abrirIDB(){if(_idb)return _idb;_idb=new Promise((ok,nok)=>{try{const r=indexedDB.open(IDB_NAME,IDB_VER);
+  r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains("tablas"))db.createObjectStore("tablas")};
+  r.onsuccess=e=>ok(e.target.result);r.onerror=()=>{_idb=null;nok(r.error)}}catch(e){_idb=null;nok(e)}});return _idb}
+async function idbLeer(tabla){try{const db=await abrirIDB();return new Promise((ok,nok)=>{const tx=db.transaction("tablas","readonly");const s=tx.objectStore("tablas").get(tabla);s.onsuccess=()=>ok(s.result||null);s.onerror=()=>ok(null)})}catch(e){return null}}
+async function idbGuardar(tabla,val){try{const db=await abrirIDB();return new Promise((ok,nok)=>{const tx=db.transaction("tablas","readwrite");tx.objectStore("tablas").put(val,tabla);tx.oncomplete=()=>ok();tx.onerror=()=>ok()})}catch(e){}}
+
 /* Fechas */
 function mondayOf(d){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
 function key(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -2197,6 +2213,9 @@ function dibujar(){
     $("roTasks").hidden=$("roLogros").hidden=!ro;$("roTasks").textContent=$("roLogros").textContent=msg;$("addForm").hidden=ro;$("logroForm").hidden=ro}
   if(sinAcceso){renderSinAcceso();return}
   if(D||(isPM&&cur==="cal"))renderDashboard();else if(F)renderFinanzas();else if(SG)renderSugerencias();else if(DC)renderDocumentos();else if(route==="equipo")renderPeople();else if(route==="persona")renderPerson();else if(isPM&&cur==="team")renderTeam();else if(isPM&&cur==="tasks")renderPMTasks();else if(isPM)renderPM();else if(cur==="tasks")renderTasks();else if(cur==="report")renderReport();else if(cur==="month")renderMonth();else if(cur==="entradas")renderEntradas();else if(cur==="canciones")renderCanciones();else if(cur==="crm")renderCrm();else if(cur==="proyectos")renderProyectos();else renderLogros();
+  // Panel de diagnóstico de egress (?diag=1)
+  if(DIAG){let d=$("diagEgress");if(!d){d=document.createElement("div");d.id="diagEgress";d.style.cssText="position:fixed;bottom:0;left:0;right:0;background:#1B1C1A;color:#0f0;font:12px/1.4 monospace;padding:6px 12px;z-index:9999;max-height:30vh;overflow:auto";document.body.appendChild(d)}
+    const kb=x=>(x/1024).toFixed(1);d.innerHTML=`<b>Egress</b> ${kb(_egress.bytes)} KB · ${_egress.calls} llamadas<br>${_egress.log.slice(-8).map(x=>`${x.tabla}: ${kb(x.bytes)} KB`).join(" · ")}`}
 }
 function tabCounts(a){const ws=weekStart(),ms=monthStart(),r=monthRange(ms);
   return {tasks:weekTasksOf(a,ws).filter(t=>!t.hecha).length,report:logRange(key(ws),key(addDays(ws,6)),a).length,month:logRange(r.s,r.e,a).length,logros:logrosRange(r.s,r.e,a).length,entradas:a==="formacion"?entradas.filter(e=>e.estado==="nueva").length:0,canciones:a==="musica"?canciones.filter(c=>c.etapa==="intake").length:a==="legal"||a==="marketing"?canciones.filter(c=>siguienteEn(c,a)).length:0,crm:a==="operativo"&&loadedCrm?crmP.filter(p=>p.estado!=="no_interesado"&&p.proxima_fecha&&p.proxima_fecha<=key(new Date())).length:0}}
@@ -2457,9 +2476,9 @@ async function borrarEntrada(id){const e=entradas.find(x=>x.id===id);if(!e||!sb)
   const rutas=(e.archivos||[]).map(a=>a.ruta).filter(Boolean);if(rutas.length)sb.storage.from("entradas-formacion").remove(rutas).catch(()=>{});
   entradas=entradas.filter(x=>x.id!==id);entradaSel=null;render();toast("Entrada borrada, con sus documentos.")}
 function cargarEntradas(){if(entradasCh||!sb||!puedeEntradas())return;
-  const load=async()=>{const {data,error}=await sb.from("entradas_formacion").select("*").order("creado",{ascending:false}).limit(2000);
+  const load=async()=>{const {data,error}=await sb.from("entradas_formacion").select("id,data,archivos,estado,notas,creado,actualizado").order("creado",{ascending:false}).limit(2000);
     if(error)entradasErr=/entradas_formacion|PGRST205|42P01/.test((error.message||"")+(error.code||""))?"Falta correr la migración 012 en Supabase para recibir entradas.":"No se pudieron leer las entradas: "+error.message;
-    else{entradas=data||[];entradasErr=""}
+    else{egTrack("entradas_formacion",egEstimar(data));entradas=data||[];entradasErr=""}
     loadedE=true;renderKeep()};
   entradasCh=sb.channel("rt-entradas").on("postgres_changes",{event:"*",schema:"public",table:"entradas_formacion"},p=>{
     if(p.eventType==="DELETE"){entradas=entradas.filter(x=>x.id!==(p.old&&p.old.id))}
@@ -2535,7 +2554,7 @@ function racha(uid){const dias=new Set(triviaRes.filter(r=>r.usuario===uid).map(
 function mejorRacha(uid){const ds=triviaRes.filter(r=>r.usuario===uid).map(r=>r.fecha).sort();let m=0,n=0,prev=null;ds.forEach(f=>{n=prev&&key(addDays(fromKey(prev),1))===f?n+1:1;m=Math.max(m,n);prev=f});return m}
 function cargarTrivia(){if(triviaCh||!sb)return;
   const load=async()=>{const {data,error}=await sb.from("trivia_respuestas").select("usuario,fecha,aciertos,total,respuestas").gte("fecha",key(addDays(new Date(),-400))).limit(20000);
-    if(!error)triviaRes=data||[];triviaCargada=!error;renderKeep();setTimeout(popupTrivia,600)};
+    if(!error){egTrack("trivia_respuestas",egEstimar(data));triviaRes=data||[]}triviaCargada=!error;renderKeep();setTimeout(popupTrivia,600)};
   triviaCh=sb.channel("rt-trivia").on("postgres_changes",{event:"INSERT",schema:"public",table:"trivia_respuestas"},p=>{if(!respuestaDe(p.new.usuario,p.new.fecha))triviaRes.push(p.new);renderKeep()}).subscribe(st=>{if(st==="SUBSCRIBED")load()})}
 /* Una vez al día, al entrar (si no la ha hecho y no se le ha mostrado hoy en este navegador) */
 function popupTrivia(){if(!perfil||!triviaCargada||!TRIVIA.length)return;const f=key(new Date()),k="bitacora-trivia-vista-"+perfil.id;
@@ -2584,7 +2603,7 @@ let sugerencias=[],sugCh=null,sugErr="",sugFiltro=null,sugTipo="mejora",migAplic
 function esDev(){return !!perfil&&perfil.rol==="desarrollador"}
 function cargarSugerencias(){if(sugCh||!sb)return;
   const load=async()=>{const {data,error}=await sb.from("sugerencias").select("*").order("creado",{ascending:false}).limit(1000);
-    sugErr=error?(/sugerencias|PGRST205|42P01/.test(error.message+(error.code||""))?"Falta correr la migración 026 en Supabase para usar Sugerencias.":"No se pudieron leer las sugerencias: "+error.message):"";if(!error)sugerencias=data||[];
+    sugErr=error?(/sugerencias|PGRST205|42P01/.test(error.message+(error.code||""))?"Falta correr la migración 026 en Supabase para usar Sugerencias.":"No se pudieron leer las sugerencias: "+error.message):"";if(!error){egTrack("sugerencias",egEstimar(data));sugerencias=data||[]}
     if(esDev()){const m=await sb.from("migraciones_aplicadas").select("nombre");migAplicadas=m.error?null:new Set((m.data||[]).map(x=>x.nombre));migErr=m.error?m.error.message:""}
     renderKeep()};
   sugCh=sb.channel("rt-sugerencias").on("postgres_changes",{event:"*",schema:"public",table:"sugerencias"},p=>{
@@ -2657,7 +2676,7 @@ document.addEventListener("focusout",e=>{if(e.target.dataset&&e.target.dataset.s
    Tabla "solicitudes_area" {id, usuario, area, nota, estado: pendiente | aprobada | rechazada}. La PM aprueba en Equipo. */
 let solicitudes=[],solicitudesCh=null;
 function cargarSolicitudes(){if(solicitudesCh||!sb)return;
-  const load=async()=>{const {data,error}=await sb.from("solicitudes_area").select("*").order("creado",{ascending:false}).limit(500);if(!error){solicitudes=data||[];renderKeep()}};
+  const load=async()=>{const {data,error}=await sb.from("solicitudes_area").select("*").order("creado",{ascending:false}).limit(500);if(!error){egTrack("solicitudes_area",egEstimar(data));solicitudes=data||[];renderKeep()}};
   solicitudesCh=sb.channel("rt-solicitudes").on("postgres_changes",{event:"*",schema:"public",table:"solicitudes_area"},p=>{
       if(p.eventType==="DELETE")solicitudes=solicitudes.filter(x=>x.id!==(p.old&&p.old.id));else{const i=solicitudes.findIndex(x=>x.id===p.new.id);if(i>=0)solicitudes[i]=p.new;else{solicitudes.unshift(p.new);if(esPM()){const q=perfiles.find(x=>x.id===p.new.usuario);toast(`${q?q.nombre:"Alguien"} pidió acceso a ${(AREAS[p.new.area]||{}).n||p.new.area}.`)}}
         if(p.eventType==="UPDATE"&&perfil&&p.new.usuario===perfil.id&&p.new.estado!=="pendiente")toast(p.new.estado==="aprobada"?`✅ Ya tienes acceso a ${(AREAS[p.new.area]||{}).n}.`:`Tu solicitud para ${(AREAS[p.new.area]||{}).n} no se aprobó.`)}
@@ -2975,8 +2994,8 @@ function cargarCanciones(){if(cancionesCh||!sb||!puedeCanciones())return;
   const load=async()=>{const [c,l]=await Promise.all([sb.from("canciones").select("*").order("creado",{ascending:false}).limit(2000),sb.from("ligas_artistas").select("*").order("creado",{ascending:false}).limit(1000)]);
     const err=c.error||l.error;
     if(err)cancionesErr=/canciones|ligas_artistas|PGRST205|42P01/.test((err.message||"")+(err.code||""))?"Falta correr la migración 013 en Supabase para registrar canciones.":"No se pudieron leer las canciones: "+err.message;
-    else{canciones=c.data||[];ligas=l.data||[];cancionesErr=""}
-    if(puedeMusica()){const g=await sb.from("agendas_artistas").select("*").order("creado",{ascending:false}).limit(500);agendasArt=g.error?[]:g.data||[]}
+    else{egTrack("canciones",egEstimar(c.data));egTrack("ligas_artistas",egEstimar(l.data));canciones=c.data||[];ligas=l.data||[];cancionesErr=""}
+    if(puedeMusica()){const g=await sb.from("agendas_artistas").select("*").order("creado",{ascending:false}).limit(500);if(!g.error)egTrack("agendas_artistas",egEstimar(g.data));agendasArt=g.error?[]:g.data||[]}
     loadedC=true;renderKeep()};
   const upd=(arr,p,nueva)=>{if(p.eventType==="DELETE")return arr.filter(x=>x.id!==(p.old&&p.old.id));const i=arr.findIndex(x=>x.id===p.new.id);if(i>=0){arr[i]=p.new;return arr}nueva&&nueva(p.new);return [p.new,...arr]};
   cancionesCh=sb.channel("rt-canciones")
@@ -3380,8 +3399,8 @@ function cargarFinanzas(){if(finCh||!sb)return;
   const load=async()=>{const [g,i]=await Promise.all([sb.from("gastos").select("*").order("creado",{ascending:false}).limit(5000),sb.from("ingresos").select("*").order("fecha",{ascending:false}).limit(5000)]);
     const err=g.error||i.error;
     if(err)finErr=/gastos|ingresos|PGRST205|42P01/.test((err.message||"")+(err.code||""))?"Falta correr la migración 017 en Supabase para usar Finanzas.":"No se pudo leer Finanzas: "+err.message;
-    else{gastos=g.data||[];ingresosF=i.data||[];finErr=""}
-    const pr=await sb.from("presupuestos").select("*").order("creado").limit(5000);presErr=pr.error?(/presupuestos|PGRST205|42P01/.test((pr.error.message||"")+(pr.error.code||""))?"Falta correr la migración 032 para usar el presupuesto.":pr.error.message):"";if(!pr.error)presupuestosF=pr.data||[];
+    else{egTrack("gastos",egEstimar(g.data));egTrack("ingresos",egEstimar(i.data));gastos=g.data||[];ingresosF=i.data||[];finErr=""}
+    const pr=await sb.from("presupuestos").select("*").order("creado").limit(5000);presErr=pr.error?(/presupuestos|PGRST205|42P01/.test((pr.error.message||"")+(pr.error.code||""))?"Falta correr la migración 032 para usar el presupuesto.":pr.error.message):"";if(!pr.error){egTrack("presupuestos",egEstimar(pr.data));presupuestosF=pr.data||[]}
     loadedF=true;renderKeep()};
   const upd=(arr,p,nuevo)=>{if(p.eventType==="DELETE")return arr.filter(x=>x.id!==(p.old&&p.old.id));const i=arr.findIndex(x=>x.id===p.new.id);if(i>=0){arr[i]=p.new;return arr}nuevo&&nuevo(p.new);return [p.new,...arr]};
   finCh=sb.channel("rt-finanzas")
@@ -3639,7 +3658,7 @@ async function samplyFn(body){
   if(data&&data.error)throw new Error(data.error);
   return data}
 function cargarSamplyEventos(){if(samplyCh||!sb||!puedeMusica())return;
-  sb.from("samply_eventos").select("*").order("creado",{ascending:false}).limit(300).then(({data})=>{if(data){samplyEventos=data;renderKeep()}});
+  sb.from("samply_eventos").select("*").order("creado",{ascending:false}).limit(300).then(({data})=>{if(data){egTrack("samply_eventos",egEstimar(data));samplyEventos=data;renderKeep()}});
   samplyCh=sb.channel("rt-samply").on("postgres_changes",{event:"INSERT",schema:"public",table:"samply_eventos"},p=>{samplyEventos=[p.new,...samplyEventos];
     const c=canciones.find(x=>((x.data||{}).samply||{}).projectid===p.new.projectid);
     toast(p.new.tipo==="comment.created"?`Samply · nuevo comentario${p.new.autor?" de "+p.new.autor:""}${c?" en «"+tituloDe(c)+"»":""}`:`Samply · nueva versión subida${c?" de «"+tituloDe(c)+"»":""}: ${p.new.box_nombre||""}`);
@@ -3711,7 +3730,7 @@ const TIPO_A=Object.fromEntries(TIPOS_ACTIVO.map(([k,n,i,g])=>[k,{n,i,g}]));
 let activos=[],loadedA=false,activosErr="",activosCh=null,activoEdit=null,nuevoActivo=false,filtroA="todos";
 function cargarActivos(){if(activosCh||!sb)return;
   const load=async()=>{const {data,error}=await sb.from("activos").select("*").order("tipo").order("valor",{ascending:false}).limit(5000);
-    if(error)activosErr=/activos|PGRST205|42P01/.test((error.message||"")+(error.code||""))?"Falta correr la migración 019 en Supabase para registrar activos.":"No se pudieron leer los activos: "+error.message;else{activos=data||[];activosErr=""}
+    if(error)activosErr=/activos|PGRST205|42P01/.test((error.message||"")+(error.code||""))?"Falta correr la migración 019 en Supabase para registrar activos.":"No se pudieron leer los activos: "+error.message;else{egTrack("activos",egEstimar(data));activos=data||[];activosErr=""}
     loadedA=true;renderKeep()};
   activosCh=sb.channel("rt-activos").on("postgres_changes",{event:"*",schema:"public",table:"activos"},p=>{
     if(p.eventType==="DELETE")activos=activos.filter(x=>x.id!==(p.old&&p.old.id));else{const i=activos.findIndex(x=>x.id===p.new.id);if(i>=0)activos[i]=p.new;else activos.push(p.new)}renderKeep()})
@@ -3981,7 +4000,7 @@ async function cargarCuentas(){if(cuentasCargando||!sb)return;cuentasCargando=tr
   try{const d=await equipoFn({accion:"listar"});cuentas=new Map(d.usuarios.map(u=>[u.id,u]));cuentasErr=""}
   catch(e){cuentasErr=e.message}
   finally{cuentasCargando=false}
-  const {data}=await sb.from("perfiles").select("*");if(data)perfiles=data;
+  const {data}=await sb.from("perfiles").select("*");if(data){egTrack("perfiles",egEstimar(data));perfiles=data}
   render()}
 function renderTeam(){
   $("teamSolic").innerHTML=solicitudesHTML();
@@ -4283,8 +4302,8 @@ function cargarCrm(){if(crmCh||!sb||!puedeCrm())return;
   const load=async()=>{const q=t=>t==="crm_donaciones"&&!verMontos()?Promise.resolve({data:[]}):sb.from(t).select("*").order("creado",{ascending:false}).limit(t==="crm_mensajes"?3000:20000);
     const r=await Promise.all(tablas.map(([t])=>q(t)));const e=r.find(x=>x.error);
     crmErr=e?(/crm_|PGRST205|42P01/.test((e.error.message||"")+(e.error.code||""))?"Falta correr la migración 027 en Supabase para usar Personas.":"No se pudieron leer las personas: "+e.error.message):"";
-    if(!e)r.forEach((x,i)=>tablas[i][2](x.data||[]));loadedCrm=true;renderKeep()};
-  const loadR=async()=>{const {data,error}=await sb.from("crm_referidos").select("*").order("veces",{ascending:false}).limit(5000);if(!error){crmR=data||[];renderKeep()}};
+    if(!e)r.forEach((x,i)=>{egTrack(tablas[i][0],egEstimar(x.data));tablas[i][2](x.data||[])});loadedCrm=true;renderKeep()};
+  const loadR=async()=>{const {data,error}=await sb.from("crm_referidos").select("*").order("veces",{ascending:false}).limit(5000);if(!error){egTrack("crm_referidos",egEstimar(data));crmR=data||[];renderKeep()}};
   crmCh=sb.channel("rt-crm");crmCh.on("postgres_changes",{event:"*",schema:"public",table:"crm_referidos"},()=>loadR());setTimeout(loadR,50);
   tablas.forEach(([t,get,set])=>crmCh.on("postgres_changes",{event:"*",schema:"public",table:t},p=>{let l=get();
     if(p.eventType==="DELETE")l=l.filter(x=>x.id!==(p.old&&p.old.id));else{const i=l.findIndex(x=>x.id===p.new.id);l=l.slice();if(i>=0)l[i]={...l[i],...p.new};else l.unshift(p.new)}
@@ -5124,10 +5143,17 @@ function makeCol(table){
     }),
     onSnapshot(next,fail){
       const rows=new Map();
-      const emit=()=>next({docs:[...rows.values()].map(r=>({id:r.id,data:()=>r.data})),metadata:{fromCache:false}});
-      const load=async()=>{const {data,error}=await sb.from(table).select("id,data").limit(10000);if(error){fail(mapErr(error));return}rows.clear();data.forEach(r=>rows.set(r.id,r));emit()};
+      let cacheUsado=false;
+      const emit=(fromCache)=>next({docs:[...rows.values()].map(r=>({id:r.id,data:()=>r.data})),metadata:{fromCache:!!fromCache}});
+      const load=async()=>{const {data,error}=await sb.from(table).select("id,data").limit(10000);if(error){if(!cacheUsado)fail(mapErr(error));return}
+        egTrack(table,egEstimar(data));
+        rows.clear();data.forEach(r=>rows.set(r.id,r));emit(false);
+        idbGuardar(table,[...rows.values()])};
+      // Mostrar datos locales mientras llega la red
+      idbLeer(table).then(cached=>{if(cached&&cached.length&&!rows.size){cacheUsado=true;cached.forEach(r=>rows.set(r.id,r));emit(true)}}).catch(()=>{});
       const ch=sb.channel("rt-"+table).on("postgres_changes",{event:"*",schema:"public",table},p=>{
-        if(p.eventType==="DELETE")rows.delete(p.old.id);else rows.set(p.new.id,{id:p.new.id,data:p.new.data});emit()})
+        if(p.eventType==="DELETE"){rows.delete(p.old.id);idbGuardar(table,[...rows.values()])}
+        else{rows.set(p.new.id,{id:p.new.id,data:p.new.data});idbGuardar(table,[...rows.values()])}emit(false)})
         .subscribe(st=>{if(st==="SUBSCRIBED")load()});
       return ()=>sb.removeChannel(ch);
     }
@@ -5243,14 +5269,17 @@ async function start(){
   if(!user){let m="";try{if(sessionStorage.getItem("bitacora-motivo")==="inactividad")m="Tu sesión se cerró después de 24 horas sin actividad. Vuelve a entrar.";sessionStorage.removeItem("bitacora-motivo")}catch(e){}showAuth("login",m);return}
   if(sesionVencida()){cerrarPorInactividad();return}
   marcarActividad(true);
-  const {data:p}=await sb.from("perfiles").select("*").eq("id",user.id).single();
+  // Una sola consulta trae todos los perfiles; el del usuario se saca del resultado
+  const {data:todosP}=await sb.from("perfiles").select("*");
+  if(todosP)egTrack("perfiles",egEstimar(todosP));
+  perfiles=todosP||[];
+  const p=perfiles.find(x=>x.id===user.id)||null;
   perfil=p||{id:user.id,nombre:user.email,rol:"colaborador",area:null};perfil.email=user.email;
   $("auth").hidden=true;$("userbar").hidden=false;
   pintarCuenta(user.email);
   // Al entrar a la app siempre abre el Dashboard (las ligas con #área o #persona siguen abriendo su página)
   if(!location.hash||location.hash==="#"){route="dashboard";history.replaceState(null,"",location.pathname+"#dashboard")}
   if(started){render();return}started=true;
-  sb.from("perfiles").select("*").then(({data})=>{perfiles=data||[];render()});
   tasksCol=makeCol("tareas");logrosCol=makeCol("logros");projCol=makeCol("proyectos");equiposCol=makeCol("equipos");
   equiposCol.onSnapshot(snap=>{equiposGuardados=snap.docs.map(d=>({...JSON.parse(JSON.stringify(d.data()||{})),id:d.id}));renderKeep()},()=>{});
   projCol.onSnapshot(snap=>{const prev=new Map(proyectos.map(x=>[x.id,x]));

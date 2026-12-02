@@ -13,11 +13,20 @@ RewriteRule ^registro/([a-z0-9-]+)/?$ app/registro/index.html [L]
 RewriteCond %{REQUEST_URI} !^/app/
 RewriteRule ^(.*)$ app/$1 [L]
 
+# Compresión: Hostinger lo soporta; baja entre 60 y 80 % del egress de HTML/JS/CSS/JSON
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml application/manifest+json
+</IfModule>
+
 # Que el navegador siempre pregunte por la versión nueva de la app después de cada despliegue
 <IfModule mod_headers.c>
   # La Bitácora y sus formularios (entrada/, cancion/) son privados: que ningún buscador los indexe
   Header set X-Robots-Tag "noindex, nofollow, noarchive"
   <FilesMatch "\.(html|js)$">
     Header set Cache-Control "no-cache"
+  </FilesMatch>
+  # Imágenes: inmutable por un año (el nombre cambia con cada subida)
+  <FilesMatch "\.(png|jpg|jpeg|webp|svg|ico|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>
