@@ -2135,7 +2135,7 @@ function confirmDel(btn,id,fn){
 /* ---------- Render ---------- */
 /* Cambios que llegan en tiempo real: vuelve a pintar sin perder el campo que se está escribiendo */
 function renderKeep(){const ae=document.activeElement;
-  if((ae&&(ae.id==="eNotas"||ae.id==="cNotas"||ae.id==="docBusq"||(ae.dataset&&ae.dataset.sugresp!==undefined)))||!$("trivModal").hidden||arrastre||ajPortada||cancionEdit||(ae&&ae.closest&&ae.closest("#gastoForm,#pagoForm,#ingresoForm,#activoForm,#presForm"))||!$("evModal").hidden){esperaRender=true;return}
+  if((ae&&(ae.id==="eNotas"||ae.id==="cNotas"||ae.id==="docBusq"||(ae.dataset&&ae.dataset.sugresp!==undefined)))||!$("trivModal").hidden||arrastre||ajPortada||cancionEdit||(ae&&ae.closest&&ae.closest("#gastoForm,#gastoEditForm,#pagoForm,#ingresoForm,#activoForm,#presForm"))||!$("evModal").hidden){esperaRender=true;return}
   if(ae&&ae.dataset&&ae.dataset.grip){const g=ae.dataset.grip;render();const n=document.querySelector(`[data-grip="${g}"]`);if(n)n.focus();return}
   const sel=!ae||!ae.matches("input,textarea")||ae.classList.contains("otro-in")?null:ae.id?"#"+CSS.escape(ae.id):
     ["tedit","snota","hecha"].map(k=>ae.dataset[k]!=null?`[data-${k}="${CSS.escape(ae.dataset[k])}"]`+(k==="tedit"?`[data-f="${ae.dataset.f}"]`:""):"").find(Boolean)||null;
@@ -2144,7 +2144,7 @@ function renderKeep(){const ae=document.activeElement;
   const v=ae.value,a=ae.selectionStart,b=ae.selectionEnd;render();const n=document.querySelector(sel);
   if(n&&n!==ae){n.value=v;n.focus();try{n.setSelectionRange(a,b)}catch(e){}}}
 /* Al redibujar (por ejemplo, por cambios en tiempo real) se conserva lo escrito en los formularios abiertos */
-const FORMS_VIVOS=["presForm","crmRecForm","crmPForm","crmSegForm","crmDonForm","crmPuertaForm","crmWaForm","crmBolForm","sugForm","agendaForm","cancionForm","gastoForm","pagoForm","ingresoForm","activoForm","ligaForm","cEditForm"];
+const FORMS_VIVOS=["presForm","crmRecForm","crmPForm","crmSegForm","crmDonForm","crmPuertaForm","crmWaForm","crmBolForm","sugForm","agendaForm","cancionForm","gastoForm","gastoEditForm","pagoForm","ingresoForm","activoForm","ligaForm","cEditForm"];
 function guardarForms(){const out=[];FORMS_VIVOS.forEach(id=>{const f=document.getElementById(id);if(!f)return;
   out.push({id,campos:[...f.elements].filter(el=>el.name||el.id).map(el=>({k:el.id||el.name+"|"+el.value,v:el.value,c:el.checked,h:el.hidden,tipo:el.type}))})});
   const ae=document.activeElement;return {out,foco:ae&&ae.form&&FORMS_VIVOS.includes(ae.form.id)?(ae.id||ae.name+"|"+ae.value):null}}
@@ -2468,7 +2468,7 @@ function cargarEntradas(){if(entradasCh||!sb||!puedeEntradas())return;
 document.addEventListener("change",e=>{const t=e.target;
   if(t.dataset.eestado){guardarEntrada(t.dataset.eestado,{estado:t.value},true);return}
   if(t.dataset.enotas){guardarEntrada(t.dataset.enotas,{notas:t.value.slice(0,5000)},false)}});
-document.addEventListener("focusout",e=>{if((e.target.id==="eNotas"||e.target.id==="cNotas"||(e.target.closest&&e.target.closest("#gastoForm,#pagoForm,#ingresoForm,#activoForm")))&&esperaRender){esperaRender=false;setTimeout(renderKeep,0)}});
+document.addEventListener("focusout",e=>{if((e.target.id==="eNotas"||e.target.id==="cNotas"||(e.target.closest&&e.target.closest("#gastoForm,#gastoEditForm,#pagoForm,#ingresoForm,#activoForm")))&&esperaRender){esperaRender=false;setTimeout(renderKeep,0)}});
 /* PDF de una entrada: todas las respuestas, el temario, los documentos y las notas */
 function entradaPDF(e){const d=e.data||{};
   const P=pdfWriter("Entrada de formación",clean(`${d.titulo||"Sin título"}${d.nombre?" · "+d.nombre:""}`).slice(0,86));
@@ -3370,7 +3370,7 @@ const ESTADO_G=Object.fromEntries(ESTADOS_G.map(([k,n,c])=>[k,{n,c}]));
 const CATS_GASTO=["Materiales","Equipo","Producción","Transporte","Alimentos","Hospedaje","Honorarios","Servicios","Publicidad","Eventos","Otro"];
 const CATS_INGRESO=["Donativos","Aportaciones","Venta","Patrocinio","Regalías","Reembolso","Stripe","Otro"];
 const METODOS=["Transferencia","Efectivo","Tarjeta","Reembolso"];
-let finAnio=false,presupuestosF=[],presErr="",presEdit=null,finView="solicitudes",gastos=[],ingresosF=[],loadedF=false,finErr="",finCh=null,filtroG="activas",soloMias=false,gastoSel=null,nuevoGasto=false,pagoForm=null,nuevoIngreso=false,ingresoEdit=null;
+let finAnio=false,presupuestosF=[],presErr="",presEdit=null,finView="solicitudes",gastos=[],ingresosF=[],loadedF=false,finErr="",finCh=null,filtroG="activas",soloMias=false,gastoSel=null,nuevoGasto=false,pagoForm=null,gastoEdit=null,nuevoIngreso=false,ingresoEdit=null;
 const MXN=new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"});
 function dinero(n){return MXN.format(Number(n)||0)}
 function puedeFin(){return !!perfil&&(!!perfil.finanzas||perfil.rol==="desarrollador")}
@@ -3424,10 +3424,13 @@ function gastoCard(g){const yo=perfil&&g.solicitante===perfil.id,d=g.data||{},ap
     <div class="gmid"><strong>${esc(g.concepto)}</strong><b class="gmonto">${dinero(g.monto)}</b></div>
     <div class="tmeta"><span>${yo?"Tú":esc(nombreDe(g.solicitante))}</span>${d.beneficiario?`<span>→ ${esc(d.beneficiario)}</span>`:""}${g.fecha_requerida&&g.estado!=="pagada"?`<span>Para el ${shortDate(g.fecha_requerida)}</span>`:""}${g.fecha_pago?`<span>Pagada el ${shortDate(g.fecha_pago)}</span>`:""}${(d.archivos||[]).length?`<span>📎 ${(d.archivos||[]).length}</span>`:""}</div></button>
     ${gastoSel===g.id?detalleGasto(g):""}</li>`}
+const HIST_LABEL={editado:"Editado",aprobacion_parcial:"Aprobación parcial"};
 function detalleGasto(g){const d=g.data||{},fin=puedeFin(),yo=perfil&&g.solicitante===perfil.id,arch=d.archivos||[],pago=d.pago||{};
   const ap=aprobacionesG(g),yaAprobo=perfil&&ap.some(a=>a.por_id===perfil.id),esMia=yo;
   const puedeAprobar=fin&&!esMia&&!yaAprobo;
   const apHTML=ap.length?`<div class="full"><dt>Aprobaciones</dt><dd>${ap.map(a=>`<span class="chip" style="background:var(--lav-soft);color:var(--lav-ink);border-color:transparent">✓ ${esc(a.por)} · ${fechaHora(a.cuando)}</span>`).join(" ")}</dd></div>`:"";
+  const histLabel=h=>(ESTADO_G[h.estado]||{}).n||HIST_LABEL[h.estado]||h.estado;
+  if(gastoEdit===g.id)return formEditGasto(g);
   return `<div class="gdet">
     <dl class="gdl"><div><dt>Pidió</dt><dd>${esc(nombreDe(g.solicitante))}</dd></div><div><dt>Monto</dt><dd>${dinero(g.monto)}</dd></div>
       ${d.beneficiario?`<div><dt>Beneficiario</dt><dd>${esc(d.beneficiario)}</dd></div>`:""}<div><dt>Forma de pago</dt><dd>${esc(d.metodo||"—")}</dd></div>
@@ -3435,7 +3438,7 @@ function detalleGasto(g){const d=g.data||{},fin=puedeFin(),yo=perfil&&g.solicita
       ${g.estado==="pagada"?`<div><dt>Pagada el</dt><dd>${g.fecha_pago?shortDate(g.fecha_pago)+" "+fromKey(g.fecha_pago).getFullYear():"—"}</dd></div><div><dt>Método</dt><dd>${esc(pago.metodo||"—")}</dd></div>${pago.referencia?`<div><dt>Referencia</dt><dd>${esc(pago.referencia)}</dd></div>`:""}${pago.notas?`<div class="full"><dt>Notas del pago</dt><dd>${esc(pago.notas)}</dd></div>`:""}`:""}
       ${d.motivo?`<div class="full"><dt>Motivo del rechazo</dt><dd>${esc(d.motivo)}</dd></div>`:""}${apHTML}</dl>
     ${arch.length?`<div class="edocs">${arch.map(archFin).join("")}</div>`:""}
-    ${(d.historial||[]).length?`<ol class="ghist">${d.historial.map(h=>`<li><b>${esc((ESTADO_G[h.estado]||{n:h.estado}).n)}</b> · ${esc(h.por||"")} · ${fechaHora(h.cuando)}${h.nota?` · ${esc(h.nota)}`:""}</li>`).join("")}</ol>`:""}
+    ${(d.historial||[]).length?`<ol class="ghist">${d.historial.map(h=>`<li><b>${esc(histLabel(h))}</b> · ${esc(h.por||"")} · ${fechaHora(h.cuando)}${h.nota?` · ${esc(h.nota)}`:""}</li>`).join("")}</ol>`:""}
     ${pagoForm===g.id?`<form class="gpago" id="pagoForm" data-gid="${esc(g.id)}"><h4>Registrar pago realizado</h4>
         <label>Fecha de pago<input class="field" type="date" id="pFecha" value="${key(new Date())}" max="${key(new Date())}" required></label>
         <label>Método<select class="field" id="pMetodo">${METODOS.map(m=>`<option ${m===d.metodo?"selected":""}>${m}</option>`).join("")}</select></label>
@@ -3452,9 +3455,21 @@ function detalleGasto(g){const d=g.data||{},fin=puedeFin(),yo=perfil&&g.solicita
       ${fin&&g.estado==="aprobada"&&pagoForm!==g.id?`<button type="button" class="btn sm gpagar" data-gpago="${esc(g.id)}">💸 Marcar pago realizado</button>`:""}
       ${fin&&g.estado==="pendiente"&&pagoForm!==g.id?`<button type="button" class="btn sm gpagar" data-gpago="${esc(g.id)}">💸 Marcar pago realizado</button>`:""}
       ${fin&&(g.estado==="pagada"||g.estado==="rechazada")?`<button type="button" class="btn ghost sm" data-gestado="${esc(g.id)}|aprobada">Regresar a aprobada</button>`:""}
-      ${yo&&g.estado==="pendiente"?`<button type="button" class="btn ghost sm" data-gestado="${esc(g.id)}|cancelada">Cancelar mi solicitud</button>`:""}
+      ${yo&&g.estado==="pendiente"?`<button type="button" class="btn ghost sm" data-gedit="${esc(g.id)}">✎ Editar</button><button type="button" class="btn ghost sm" data-gestado="${esc(g.id)}|cancelada">Cancelar mi solicitud</button>`:""}
       ${fin?`<button type="button" class="icon del" data-gborrar="${esc(g.id)}" aria-label="Borrar solicitud" title="Borrar solicitud">${ICON_DEL}</button>`:""}
       ${!fin&&!yo?`<span class="ehint">Solo Finanzas puede cambiar esta solicitud.</span>`:""}</div></div>`}
+function formEditGasto(g){const d=g.data||{},hoy=key(new Date());
+  return `<div class="gdet"><form class="cnueva fform" id="gastoEditForm" data-gid="${esc(g.id)}" autocomplete="off"><h3>Editar solicitud</h3>
+    <label class="c4">¿Para qué es?<input class="field" id="geConcepto" maxlength="200" required value="${esc(g.concepto)}"></label>
+    <label class="c2">Monto (MXN)<input class="field" id="geMonto" type="number" min="0.01" step="0.01" inputmode="decimal" required value="${Number(g.monto).toFixed(2)}"></label>
+    <label class="c2">Área<select class="field" id="geArea">${[["general","General"],...AREA_IDS.map(a=>[a,AREAS[a].n])].map(([v,n])=>`<option value="${v}" ${g.area===v?"selected":""}>${n}</option>`).join("")}</select></label>
+    <label class="c2">Categoría<select class="field" id="geCat">${CATS_GASTO.map(c=>`<option ${c===g.categoria?"selected":""}>${c}</option>`).join("")}</select></label>
+    <label class="c2">¿Para cuándo se necesita?<input class="field" id="geFecha" type="date" value="${g.fecha_requerida||""}"></label>
+    <label class="c3">Beneficiario o proveedor<input class="field" id="geBenef" maxlength="120" value="${esc(d.beneficiario||"")}"></label>
+    <label class="c3">Forma de pago<select class="field" id="geMetodo">${METODOS.map(m=>`<option ${m===d.metodo?"selected":""}>${m}</option>`).join("")}</select></label>
+    <label class="c6"><span>Datos para el pago <small>(opcional)</small></span><input class="field" id="geCuenta" maxlength="200" value="${esc(d.cuenta||"")}"></label>
+    <label class="c6"><span>Notas <small>(opcional)</small></span><textarea id="geNotas" maxlength="1000" rows="2">${esc(d.notas||"")}</textarea></label>
+    <div class="row"><button type="button" class="btn ghost" data-gedit="">Cancelar</button><button class="btn" type="submit">Guardar cambios</button></div></form></div>`}
 function renderFinanzas(){const V=$("vFinanzas");
   if(finErr){V.innerHTML=`<div class="readonly">${esc(finErr)}</div>`;return}
   if(!loadedF){V.innerHTML=`<div class="none">Cargando Finanzas…</div>`;return}
@@ -3576,7 +3591,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(ds.gfiltro){filtroG=ds.gfiltro;render();return}
   if(ds.gmias){soloMias=!soloMias;render();return}
   if(ds.solomistareas){soloMisTareas=!soloMisTareas;render();return}
-  if(ds.gasto){gastoSel=gastoSel===ds.gasto?null:ds.gasto;pagoForm=null;render();return}
+  if(ds.gedit!==undefined){gastoEdit=ds.gedit||null;pagoForm=null;render();return}
+  if(ds.gasto){gastoSel=gastoSel===ds.gasto?null:ds.gasto;pagoForm=null;gastoEdit=null;render();return}
   if(ds.farch){abrirArchivo(ds.farch,"finanzas");return}
   if(ds.gpago!==undefined){pagoForm=ds.gpago||null;render();return}
   if(ds.gestado){const [id,est]=ds.gestado.split("|"),g=gastos.find(x=>x.id===id);if(!g)return;let nota="";
@@ -3619,6 +3635,16 @@ document.addEventListener("submit",async e=>{const f=e.target;
     const d={...(g.data||{}),archivos:[...((g.data||{}).archivos||[]),...arch],pago:{metodo:$("pMetodo").value,referencia:$("pRef").value.trim(),notas:$("pNotas").value.trim(),monto,por:perfil.nombre,registrado:new Date().toISOString()}};
     d.historial=historial(g,"pagada",`${dinero(monto)} · ${$("pMetodo").value}${$("pRef").value.trim()?" · "+$("pRef").value.trim():""}`);
     pagoForm=null;btn.disabled=false;if(filtroG==="activas"||filtroG==="aprobada"||filtroG==="pendiente")filtroG="todas";gastoSel=g.id;guardarGasto(g.id,{estado:"pagada",fecha_pago:$("pFecha").value,data:d},"Pago registrado: ya cuenta como egreso del mes.");return}
+  if(f.id==="gastoEditForm"){e.preventDefault();const g=gastos.find(x=>x.id===f.dataset.gid);if(!g)return;
+    const nv={concepto:$("geConcepto").value.trim().slice(0,200),monto:Number($("geMonto").value),area:$("geArea").value,categoria:$("geCat").value,fecha_requerida:$("geFecha").value||null};
+    const nd={beneficiario:$("geBenef").value.trim(),metodo:$("geMetodo").value,cuenta:$("geCuenta").value.trim(),notas:$("geNotas").value.trim()};
+    const od=g.data||{},diffs=[];
+    if(nv.concepto!==g.concepto)diffs.push("concepto");if(nv.monto!==Number(g.monto))diffs.push("monto: "+dinero(g.monto)+" → "+dinero(nv.monto));
+    if(nv.area!==g.area)diffs.push("área");if(nv.categoria!==g.categoria)diffs.push("categoría");if(nv.fecha_requerida!==(g.fecha_requerida||null))diffs.push("fecha");
+    if(nd.beneficiario!==(od.beneficiario||""))diffs.push("beneficiario");if(nd.metodo!==(od.metodo||METODOS[0]))diffs.push("forma de pago");if(nd.cuenta!==(od.cuenta||""))diffs.push("datos de pago");if(nd.notas!==(od.notas||""))diffs.push("notas");
+    if(!diffs.length){gastoEdit=null;render();return}
+    const data={...od,...nd,historial:historial(g,"editado",diffs.join(", "))};
+    gastoEdit=null;guardarGasto(g.id,{...nv,data},"Solicitud actualizada.");return}
   if(f.id==="ingresoForm"){e.preventDefault();if(!sb)return;const iid=f.dataset.iid;
     const fila={fecha:$("iFecha").value,concepto:$("iConcepto").value.trim().slice(0,200),monto:Number($("iMonto").value),area:$("iArea").value,categoria:$("iCat").value,data:{...((iid&&(ingresosF.find(x=>x.id===iid)||{}).data)||{}),fuente:$("iFuente").value.trim(),referencia:$("iRef").value.trim()}};
     const q=iid?sb.from("ingresos").update(fila).eq("id",iid).select().single():sb.from("ingresos").insert(fila).select().single();
