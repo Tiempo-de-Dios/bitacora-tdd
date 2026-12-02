@@ -3421,6 +3421,7 @@ function formGasto(){const hoy=key(new Date());
     <label class="c2">Monto (MXN)<input class="field" id="gMonto" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="0.00"></label>
     <label class="c2">Área<select class="field" id="gArea"><option value="general">General</option>${AREA_IDS.map(a=>`<option value="${a}" ${perfil&&areaPrincipal(perfil)===a?"selected":""}>${AREAS[a].n}</option>`).join("")}</select></label>
     <label class="c2">Categoría<select class="field" id="gCat">${CATS_GASTO.map(c=>`<option>${c}</option>`).join("")}</select></label>
+    <label class="c2">Frecuencia<select class="field" id="gFrec"><option value="unica">Una sola vez</option><option value="recurrente">Recurrente</option></select></label>
     <label class="c2">¿Para cuándo se necesita?<input class="field" id="gFecha" type="date" min="${hoy}"></label>
     <label class="c3">Beneficiario o proveedor<input class="field" id="gBenef" maxlength="120" placeholder="A quién se le paga"></label>
     <label class="c3">Forma de pago<select class="field" id="gMetodo">${METODOS.map(m=>`<option>${m}</option>`).join("")}</select></label>
@@ -3431,7 +3432,7 @@ function formGasto(){const hoy=key(new Date());
 function aprobacionesG(g){return (g.data||{}).aprobaciones||[]}
 function gastoCard(g){const yo=perfil&&g.solicitante===perfil.id,d=g.data||{},ap=aprobacionesG(g);
   return `<li><button type="button" class="gcard ${gastoSel===g.id?"abierta":""} e-${esc(g.estado)}" data-gasto="${esc(g.id)}">
-    <div class="gtop">${pillG(g.estado)}${g.estado==="pendiente"&&ap.length?`<span class="chip" style="background:var(--lav-soft);color:var(--lav-ink);border-color:transparent">✓ ${ap.length}/2</span>`:""}${g.area&&AREAS[g.area]?`<span class="chip" style="background:${AREAS[g.area].c};color:${AREAS[g.area].on};border-color:transparent">${AREAS[g.area].n}</span>`:""}${g.categoria?`<span class="chip">${esc(g.categoria)}</span>`:""}<time>${fechaHora(g.creado)}</time></div>
+    <div class="gtop">${pillG(g.estado)}${g.estado==="pendiente"&&ap.length?`<span class="chip" style="background:var(--lav-soft);color:var(--lav-ink);border-color:transparent">✓ ${ap.length}/2</span>`:""}${g.area&&AREAS[g.area]?`<span class="chip" style="background:${AREAS[g.area].c};color:${AREAS[g.area].on};border-color:transparent">${AREAS[g.area].n}</span>`:""}${g.categoria?`<span class="chip">${esc(g.categoria)}</span>`:""}${(g.data||{}).frecuencia==="recurrente"?`<span class="chip" style="background:var(--sol);color:#1B1C1A;border-color:transparent">Recurrente</span>`:""}<time>${fechaHora(g.creado)}</time></div>
     <div class="gmid"><strong>${esc(g.concepto)}</strong><b class="gmonto">${dinero(g.monto)}</b></div>
     <div class="tmeta"><span>${yo?"Tú":esc(nombreDe(g.solicitante))}</span>${d.beneficiario?`<span>→ ${esc(d.beneficiario)}</span>`:""}${g.fecha_requerida&&g.estado!=="pagada"?`<span>Para el ${shortDate(g.fecha_requerida)}</span>`:""}${g.fecha_pago?`<span>Pagada el ${shortDate(g.fecha_pago)}</span>`:""}${(d.archivos||[]).length?`<span>📎 ${(d.archivos||[]).length}</span>`:""}</div></button>
     ${gastoSel===g.id?detalleGasto(g):""}</li>`}
@@ -3444,6 +3445,7 @@ function detalleGasto(g){const d=g.data||{},fin=puedeFin(),yo=perfil&&g.solicita
   if(gastoEdit===g.id)return formEditGasto(g);
   return `<div class="gdet">
     <dl class="gdl"><div><dt>Pidió</dt><dd>${esc(nombreDe(g.solicitante))}</dd></div><div><dt>Monto</dt><dd>${dinero(g.monto)}</dd></div>
+      <div><dt>Frecuencia</dt><dd>${d.frecuencia==="recurrente"?"Recurrente":"Una sola vez"}</dd></div>
       ${d.beneficiario?`<div><dt>Beneficiario</dt><dd>${esc(d.beneficiario)}</dd></div>`:""}<div><dt>Forma de pago</dt><dd>${esc(d.metodo||"—")}</dd></div>
       ${d.cuenta?`<div class="full"><dt>Datos para el pago</dt><dd>${esc(d.cuenta)}</dd></div>`:""}${d.notas?`<div class="full"><dt>Notas</dt><dd class="etexto">${esc(d.notas)}</dd></div>`:""}
       ${g.estado==="pagada"?`<div><dt>Pagada el</dt><dd>${g.fecha_pago?shortDate(g.fecha_pago)+" "+fromKey(g.fecha_pago).getFullYear():"—"}</dd></div><div><dt>Método</dt><dd>${esc(pago.metodo||"—")}</dd></div>${pago.referencia?`<div><dt>Referencia</dt><dd>${esc(pago.referencia)}</dd></div>`:""}${pago.notas?`<div class="full"><dt>Notas del pago</dt><dd>${esc(pago.notas)}</dd></div>`:""}`:""}
@@ -3475,6 +3477,7 @@ function formEditGasto(g){const d=g.data||{},hoy=key(new Date());
     <label class="c2">Monto (MXN)<input class="field" id="geMonto" type="number" min="0.01" step="0.01" inputmode="decimal" required value="${Number(g.monto).toFixed(2)}"></label>
     <label class="c2">Área<select class="field" id="geArea">${[["general","General"],...AREA_IDS.map(a=>[a,AREAS[a].n])].map(([v,n])=>`<option value="${v}" ${g.area===v?"selected":""}>${n}</option>`).join("")}</select></label>
     <label class="c2">Categoría<select class="field" id="geCat">${CATS_GASTO.map(c=>`<option ${c===g.categoria?"selected":""}>${c}</option>`).join("")}</select></label>
+    <label class="c2">Frecuencia<select class="field" id="geFrec"><option value="unica" ${d.frecuencia!=="recurrente"?"selected":""}>Una sola vez</option><option value="recurrente" ${d.frecuencia==="recurrente"?"selected":""}>Recurrente</option></select></label>
     <label class="c2">¿Para cuándo se necesita?<input class="field" id="geFecha" type="date" value="${g.fecha_requerida||""}"></label>
     <label class="c3">Beneficiario o proveedor<input class="field" id="geBenef" maxlength="120" value="${esc(d.beneficiario||"")}"></label>
     <label class="c3">Forma de pago<select class="field" id="geMetodo">${METODOS.map(m=>`<option ${m===d.metodo?"selected":""}>${m}</option>`).join("")}</select></label>
@@ -3637,7 +3640,7 @@ document.addEventListener("submit",async e=>{const f=e.target;
   if(f.id==="gastoForm"){e.preventDefault();if(!sb||!perfil)return;const btn=f.querySelector("[type=submit]");btn.disabled=true;
     const id=crypto.randomUUID(),arch=await subirFin(id,$("gArch").files,"solicitud");
     const fila={id,solicitante:perfil.id,estado:"pendiente",concepto:$("gConcepto").value.trim().slice(0,200),monto:Number($("gMonto").value),area:$("gArea").value,categoria:$("gCat").value,fecha_requerida:$("gFecha").value||null,
-      data:{beneficiario:$("gBenef").value.trim(),metodo:$("gMetodo").value,cuenta:$("gCuenta").value.trim(),notas:$("gNotas").value.trim(),archivos:arch,historial:[{estado:"pendiente",por:perfil.nombre,cuando:new Date().toISOString(),nota:""}]}};
+      data:{frecuencia:$("gFrec").value,beneficiario:$("gBenef").value.trim(),metodo:$("gMetodo").value,cuenta:$("gCuenta").value.trim(),notas:$("gNotas").value.trim(),archivos:arch,historial:[{estado:"pendiente",por:perfil.nombre,cuando:new Date().toISOString(),nota:""}]}};
     const {data,error}=await sb.from("gastos").insert(fila).select().single();btn.disabled=false;
     if(error){toast("No se pudo enviar: "+(/gastos/.test(error.message)&&/schema|exist/.test(error.message)?"falta correr la migración 017.":error.message));return}
     if(!gastos.some(x=>x.id===id))gastos.unshift(data||fila);nuevoGasto=false;filtroG="activas";gastoSel=id;render();toast(`Solicitud enviada a ${genteFin()}.`);return}
@@ -3648,10 +3651,10 @@ document.addEventListener("submit",async e=>{const f=e.target;
     pagoForm=null;btn.disabled=false;if(filtroG==="activas"||filtroG==="aprobada"||filtroG==="pendiente")filtroG="todas";gastoSel=g.id;guardarGasto(g.id,{estado:"pagada",fecha_pago:$("pFecha").value,data:d},"Pago registrado: ya cuenta como egreso del mes.");return}
   if(f.id==="gastoEditForm"){e.preventDefault();const g=gastos.find(x=>x.id===f.dataset.gid);if(!g)return;
     const nv={concepto:$("geConcepto").value.trim().slice(0,200),monto:Number($("geMonto").value),area:$("geArea").value,categoria:$("geCat").value,fecha_requerida:$("geFecha").value||null};
-    const nd={beneficiario:$("geBenef").value.trim(),metodo:$("geMetodo").value,cuenta:$("geCuenta").value.trim(),notas:$("geNotas").value.trim()};
+    const nd={frecuencia:$("geFrec").value,beneficiario:$("geBenef").value.trim(),metodo:$("geMetodo").value,cuenta:$("geCuenta").value.trim(),notas:$("geNotas").value.trim()};
     const od=g.data||{},diffs=[];
     if(nv.concepto!==g.concepto)diffs.push("concepto");if(nv.monto!==Number(g.monto))diffs.push("monto: "+dinero(g.monto)+" → "+dinero(nv.monto));
-    if(nv.area!==g.area)diffs.push("área");if(nv.categoria!==g.categoria)diffs.push("categoría");if(nv.fecha_requerida!==(g.fecha_requerida||null))diffs.push("fecha");
+    if(nv.area!==g.area)diffs.push("área");if(nv.categoria!==g.categoria)diffs.push("categoría");if(nd.frecuencia!==(od.frecuencia||"unica"))diffs.push("frecuencia");if(nv.fecha_requerida!==(g.fecha_requerida||null))diffs.push("fecha");
     if(nd.beneficiario!==(od.beneficiario||""))diffs.push("beneficiario");if(nd.metodo!==(od.metodo||METODOS[0]))diffs.push("forma de pago");if(nd.cuenta!==(od.cuenta||""))diffs.push("datos de pago");if(nd.notas!==(od.notas||""))diffs.push("notas");
     if(!diffs.length){gastoEdit=null;render();return}
     const data={...od,...nd,historial:historial(g,"editado",diffs.join(", "))};
