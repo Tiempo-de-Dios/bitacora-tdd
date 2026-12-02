@@ -875,7 +875,8 @@ button.cmore:hover{color:var(--fg)}
 .fbar b{font-family:var(--mono);font-weight:500;font-size:12.5px}
 .fperrow{display:flex;justify-content:flex-end;margin:-6px 0 14px}.fper{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px}.fper select{width:auto;min-width:170px}
 .fcob{margin-top:6px;font-size:12.5px}.fcob summary{cursor:pointer;color:var(--muted);font-weight:700}.fcob ul{list-style:none;margin:6px 0 0;padding:0}.fcob li{display:grid!important;grid-template-columns:56px 1fr auto!important;gap:10px!important;padding:4px 0!important;border-bottom:1px dashed var(--line)!important}.fcob li span:first-child{font-family:var(--mono);color:var(--muted)}.fcob small{display:inline!important}
-.tblwrap{overflow-x:auto}.ftab{width:100%;border-collapse:collapse;font-size:13.5px}.ftab th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.ftab td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.ftab td small{display:block;color:var(--muted);font-size:11.5px}.ftab td:nth-child(n+3){font-family:var(--mono);white-space:nowrap}.ftab a{color:inherit}
+.tblwrap{overflow-x:clip}
+@media (max-width:900px){.tblwrap{overflow-x:auto}}.ftab{width:100%;border-collapse:collapse;font-size:13.5px}.ftab th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.ftab td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.ftab td small{display:block;color:var(--muted);font-size:11.5px}.ftab td:nth-child(n+3){font-family:var(--mono);white-space:nowrap}.ftab a{color:inherit}
 .fmov{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .fmov li{display:grid;grid-template-columns:64px 1fr auto auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
 .fmov li:last-child{border-bottom:0}
@@ -3127,8 +3128,8 @@ function vistaMinisterios(){const grupos={};canciones.forEach(c=>(ministerioDe(c
 let formatoNueva="estudio";
 function formNuevaCancion(){const live=formatoNueva==="live",PN=live?PASOS_LIVE:PASOS;const mins=[...new Set([...canciones.map(ministerioDe),...ligas.map(l=>l.nombre)])].sort();
   return `<form class="cnueva" id="cancionForm" autocomplete="off"><h3>Agregar una canción que ya está en proceso</h3>
-    <div class="c6 ctipo"><span>¿Qué tipo de canción es?</span><div class="vistas">${[["estudio","🎚 Producción de estudio"],["live","🎤 Live"]].map(([k,n])=>`<button type="button" class="vista" data-cformato="${k}" aria-selected="${formatoNueva===k}">${n}</button>`).join("")}</div>
-      <small>${live?"Grabación en vivo de un día, en audio y video: 6 pasos, de la solicitud a «Listo para publicar».":"Producción en estudio de una semana: 24 pasos, de la primera asesoría al reporte D+30."}</small></div>
+    <div class="c6 ctipo"><span>¿Qué tipo de canción es?</span><div class="vistas">${[["estudio","🎚 Full band"],["acustico","🎸 Acústica"],["grande","🎛 Producción grande"],["live","🎤 Live"]].map(([k,n])=>`<button type="button" class="vista" data-cformato="${k}" aria-selected="${formatoNueva===k}">${n}</button>`).join("")}</div>
+      <small>${{estudio:"Producción en estudio de una semana: 24 pasos, de la primera asesoría al reporte D+30.",acustico:"Producción acústica de 2 días: 24 pasos, de la primera asesoría al reporte D+30.",grande:"Producción grande de 2+ semanas: 24 pasos, de la primera asesoría al reporte D+30.",live:"Grabación en vivo de un día, en audio y video: 6 pasos, de la solicitud a «Listo para publicar»."}[formatoNueva]}</small></div>
     <label class="c3">Título<input class="field" id="cnTitulo" maxlength="140" required placeholder="Ej. Surgit Iglesia"></label>
     <label class="c3">Ministerio${selectMinisterio('id="cnMinisterio" required',"")}<input class="field" id="cnMinOtro" maxlength="120" placeholder="Nombre del ministerio" hidden></label>
     <div class="c6 ccolab"><span>En colaboración con <small>(opcional)</small></span><div class="cemulti">${chipsColab("cnColab",[],"")}</div></div>
@@ -3302,10 +3303,11 @@ function eventoLanzamiento(c){if(!eventosCol)return;const id="lanz-"+c.id,ev=eve
 /* Agregar a mano una canción que ya está en proceso */
 document.addEventListener("submit",async e=>{if(e.target.id!=="cancionForm")return;e.preventDefault();if(!sb)return;
   const titulo=$("cnTitulo").value.trim(),min=($("cnMinisterio").value==="__nuevo"?$("cnMinOtro").value:$("cnMinisterio").value).trim(),hasta=+$("cnPaso").value,now=new Date().toISOString();if(!titulo||!min)return;
-  const formato=formatoNueva,uno=formato!=="live"&&!!($("cnUnAutor")&&$("cnUnAutor").checked);const ck={};for(let i=1;i<=hasta;i++)ck[String(i)]=now;if(uno)ck[String(PASO_SPLIT)]=now;const tipoC={data:{formato}},fGrab=$("cnSemana").value||"";
+  const esLiveN=formatoNueva==="live",formato=esLiveN?"live":"estudio",tipoProd=formatoNueva==="acustico"?"acustico":formatoNueva==="grande"?"grande":"fullband";
+  const uno=!esLiveN&&!!($("cnUnAutor")&&$("cnUnAutor").checked);const ck={};for(let i=1;i<=hasta;i++)ck[String(i)]=now;if(uno)ck[String(PASO_SPLIT)]=now;const tipoC={data:{formato,...(!esLiveN?{tipoProd}:{})}},fGrab=$("cnSemana").value||"";
   const sem=fGrab?key(mondayOf(fromKey(fGrab))):null;
   const fila={id:crypto.randomUUID(),ministerio:min.slice(0,120),etapa:etapaSegun("intake",ck,tipoC),checklist:ck,semana:sem,lanzamiento:$("cnLanz").value||null,
-    data:{formato,unAutor:uno,titulo:titulo.slice(0,140),nombreArtistico:min.slice(0,120),bpm:$("cnBpm").value.trim(),tonalidad:$("cnTono").value.trim(),colaboran:[...e.target.querySelectorAll("[name=cnColab]:checked")].map(x=>x.value).filter(x=>x!==min)}};
+    data:{formato,unAutor:uno,...(!esLiveN?{tipoProd}:{}),titulo:titulo.slice(0,140),nombreArtistico:min.slice(0,120),bpm:$("cnBpm").value.trim(),tonalidad:$("cnTono").value.trim(),colaboran:[...e.target.querySelectorAll("[name=cnColab]:checked")].map(x=>x.value).filter(x=>x!==min)}};
   const btn=e.target.querySelector("[type=submit]");btn.disabled=true;
   const {data,error}=await sb.from("canciones").insert(fila).select().single();btn.disabled=false;
   if(error){toast("No se pudo agregar: "+(/ministerio|lanzamiento/.test(error.message)?"falta correr la migración 015.":error.message));return}
@@ -3522,20 +3524,22 @@ function stripeAnio(){const y=monthStart().getFullYear(),ma=key(monthStart()).sl
 function selPeriodo(){const y=monthStart().getFullYear(),ma=key(monthStart()).slice(0,7);
   return `<label class="fper">Ver<select class="field" id="finPeriodo"><option value="anio" ${finAnio?"selected":""}>Todo ${y}</option>${MESES_L.map((n,i)=>{const v=`${y}-${String(i+1).padStart(2,"0")}`;return `<option value="${v}" ${!finAnio&&v===ma?"selected":""}>${n[0].toUpperCase()+n.slice(1)} ${y}</option>`}).join("")}</select></label>`}
 const periodoTxt=()=>finAnio?String(monthStart().getFullYear()):MESES_L[monthStart().getMonth()];
-/* Clientes de Stripe del periodo: los cobros guardados en cada depósito (data.cobros), agrupados por correo o nombre */
-function clientesStripe(mov){const o={};
+/* Clientes de Stripe del periodo: cobros de TODOS los depósitos, filtrados por fecha del cobro (no del depósito) */
+function todosStripe(){return ingresosF.filter(i=>(i.data||{}).stripe_id).map(i=>({stripe:true,cobros:(i.data||{}).cobros||null}))}
+function clientesStripe(mov,filtro){const o={};
   mov.filter(x=>x.stripe&&x.cobros).forEach(x=>x.cobros.forEach(c=>{if(c.tipo!=="charge"&&c.tipo!=="payment")return;
+    if(filtro&&!(c.fecha||"").startsWith(filtro))return;
     const k=(c.correo||c.nombre||"sin datos").toLowerCase(),r=o[k]=o[k]||{nombre:"",correo:c.correo||"",pagos:0,total:0,comision:0,ultimo:"",conceptos:new Set(),cid:""};
     if(c.nombre&&!r.nombre)r.nombre=c.nombre;if(c.cid&&!r.cid)r.cid=c.cid;r.pagos++;r.total+=Number(c.monto)||0;r.comision+=Number(c.comision)||0;if(c.fecha>r.ultimo)r.ultimo=c.fecha;if(c.concepto)r.conceptos.add(c.concepto)}));
   return Object.values(o).sort((a,b)=>b.total-a.total)}
-function panelClientes(mov){const st=mov.filter(x=>x.stripe);if(!st.length)return "";const cl=clientesStripe(mov),sinC=st.filter(x=>!x.cobros).length;
+function panelClientes(mov){const filtro=finAnio?String(monthStart().getFullYear()):key(monthStart()).slice(0,7),cl=clientesStripe(todosStripe(),filtro),sinC=mov.filter(x=>x.stripe&&!x.cobros).length;if(!cl.length&&!sinC)return "";
   return `<div class="dpanel"><div class="dhead" style="margin:0 0 10px"><h3 style="margin:0">Clientes que pagaron por Stripe · ${esc(periodoTxt())}${cl.length?` · ${cl.length}`:""}</h3>${cl.length?`<button type="button" class="btn ghost" data-csvcli="1">CSV de clientes</button>`:""}</div>
     ${cl.length?`<div class="tblwrap"><table class="ftab"><thead><tr><th>Cliente</th><th>Correo</th><th>Pagos</th><th>Total</th><th>Comisión</th><th>Último</th></tr></thead><tbody>${cl.map(c=>{const sl=c.cid?`https://dashboard.stripe.com/customers/${encodeURIComponent(c.cid)}`:"";return `<tr><td>${sl?`<a href="${sl}" target="_blank" rel="noopener" title="Ver en Stripe">`:""}<b>${esc(c.nombre||"Sin nombre")}</b>${sl?"</a>":""}${c.conceptos.size?`<small>${esc([...c.conceptos].slice(0,3).join(" · "))}</small>`:""}</td><td>${c.correo?`<a href="mailto:${esc(c.correo)}">${esc(c.correo)}</a>`:"—"}</td><td>${c.pagos}</td><td>${dinero(c.total)}</td><td>${dinero(c.comision)}</td><td>${shortDate(c.ultimo)}</td></tr>`}).join("")}</tbody></table></div>`:""}
     ${sinC?`<p class="fsub" style="margin:${cl.length?"10px":"0"} 0 0">${sinC} depósito${sinC===1?"":"s"} todavía sin el detalle de clientes: dale <b>⟳ Stripe</b> para traerlo.</p>`:""}</div>`}
 function cobrosHTML(x){if(!x.cobros||!x.cobros.length)return "";
   const sl=id=>`https://dashboard.stripe.com/payments/${encodeURIComponent(id)}`;
   return `<details class="fcob"><summary>${x.cobros.length} movimiento${x.cobros.length===1?"":"s"} en este depósito</summary><ul>${x.cobros.map(c=>`<li><span>${shortDate(c.fecha)}</span><span>${c.pid?`<a href="${sl(c.pid)}" target="_blank" rel="noopener" title="Ver en Stripe">`:""}${esc(c.nombre||c.correo||(c.tipo==="refund"?"Reembolso":c.tipo==="stripe_fee"?"Comisión de Stripe":"Sin nombre"))}${c.pid?"</a>":""}${c.correo&&c.nombre?` <small>${esc(c.correo)}</small>`:""}</span><b>${dinero(c.monto)}</b></li>`).join("")}</ul></details>`}
-function csvClientes(){const cl=clientesStripe(movimientosMes()),q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+function csvClientes(){const filtro=finAnio?String(monthStart().getFullYear()):key(monthStart()).slice(0,7),cl=clientesStripe(todosStripe(),filtro),q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
   const filas=[["Cliente","Correo","Pagos","Total","Comisión","Último pago","Conceptos","Stripe"],...cl.map(c=>[c.nombre,c.correo,c.pagos,c.total.toFixed(2),c.comision.toFixed(2),c.ultimo,[...c.conceptos].join(" · "),c.cid?`https://dashboard.stripe.com/customers/${c.cid}`:""])];
   const blob=new Blob(["\ufeff"+filas.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download=`TdD-clientes-stripe-${finAnio?monthStart().getFullYear():key(monthStart()).slice(0,7)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast("CSV descargado.")}
