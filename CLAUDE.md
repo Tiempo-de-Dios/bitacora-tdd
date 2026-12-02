@@ -133,6 +133,6 @@ Si se migra a columnas normalizadas, conviene mantener esa interfaz o reescribir
 
 ## Despliegue
 - Producción: https://pm.tiempodedios.mx (Hostinger, carpeta `public_html/pm`).
-- Repo: github.com/DESSuarez/bitacora-tdd, rama `main`. Hostinger está conectado por su integración con GitHub: cada push a `main` se despliega.
+- Repo: github.com/Tiempo-de-Dios/bitacora-tdd (organización de GitHub de Tiempo de Dios desde el 2 de diciembre de 2026; antes `DESSuarez`), rama `main`. Hostinger está conectado por su integración con GitHub: cada push a `main` se despliega. Si el repo cambia de dueño, hay que volver a conectarlo en hPanel → Git.
 - La configuración va en `app/config.publico.js` (versionado). El `config.js` del servidor es opcional y ya no hace falta.
 - La Edge Function `equipo` se despliega aparte, en Supabase (ver README).

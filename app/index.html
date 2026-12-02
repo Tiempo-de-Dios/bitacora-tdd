@@ -2596,7 +2596,7 @@ function panelScripts(){if(!esDev())return "";const ref=((window.BITACORA_CONFIG
   return `<div class="eliga" style="flex-direction:column;align-items:stretch"><div><h3>🛠 Scripts pendientes de correr</h3><p>Migraciones de Supabase que la app todavía no ve como corridas. Ábrela, cópiala en el SQL Editor de Supabase y córrela: al terminar se registra sola (o márcala aquí).</p></div>
     ${!migAplicadas?`<div class="readonly">Corre primero la migración 026: con ella la app lleva el registro de los scripts.</div>`:""}
     ${pend.length?`<ul class="ligasart">${pend.map(m=>`<li><b>${esc(m.n)}<code class="lurl">${esc(m.resumen||"")}</code></b><span class="sp"></span>
-      <a class="btn ghost sm" href="https://github.com/DESSuarez/bitacora-tdd/blob/main/supabase/migraciones/${encodeURIComponent(m.n)}.sql" target="_blank" rel="noopener noreferrer">Ver SQL ↗</a>
+      <a class="btn ghost sm" href="https://github.com/Tiempo-de-Dios/bitacora-tdd/blob/main/supabase/migraciones/${encodeURIComponent(m.n)}.sql" target="_blank" rel="noopener noreferrer">Ver SQL ↗</a>
       ${ref?`<a class="btn ghost sm" href="https://supabase.com/dashboard/project/${encodeURIComponent(ref)}/sql/new" target="_blank" rel="noopener noreferrer">SQL Editor ↗</a>`:""}
       ${migAplicadas?`<button type="button" class="btn sm" data-migok="${esc(m.n)}">Ya la corrí</button>`:""}</li>`).join("")}</ul>`:`<p class="none" style="margin:0">✓ Todo al día: no hay scripts pendientes.</p>`}</div>`}
 function renderSugerencias(){const V=$("vSugerencias"),pm=esPM(),fil=sugFiltro||(pm?"nueva":"mias");  // por omisión: PM y desarrollador ven «Por revisar»; los demás, las suyas

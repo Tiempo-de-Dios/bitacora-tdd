@@ -317,6 +317,9 @@ Pestaña **Proyectos** en Formación, entre Logros y Entradas (`areaView.formaci
 
 Formato: fecha · qué cambió · dónde.
 
+- **2026-12-02**
+  - **Repo en la organización de GitHub:** el repo pasó de `DESSuarez/bitacora-tdd` a `Tiempo-de-Dios/bitacora-tdd`. Se actualizaron la dirección en `CLAUDE.md` y la liga «Ver script» de las migraciones (`app/index.html`). La integración Git de Hostinger se vuelve a conectar en hPanel → Git.
+
 - **2026-11-30**
   - **Disponibilidad de producción:** una fila por mes de producción (semanas 1, 2 y 3) con la de colchón hasta la derecha (`panelDisponibilidad`, `.disprow`).
   - **Producción por mes:** los nombres ya no se salen de la tarjeta (se acomodan en varias líneas) y los títulos se limpian con `tituloProd` (sin «Producción ·» ni «» repetidos); también en los bloques ocupados (`index.html`).
