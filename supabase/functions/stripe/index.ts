@@ -24,7 +24,7 @@ const TZ = "America/Mexico_City";
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const fechaMx = (seg: number) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(seg * 1000));
 
-type Cobro = { fecha: string; tipo: string; nombre: string; correo: string; concepto?: string; monto: number; comision: number };
+type Cobro = { fecha: string; tipo: string; nombre: string; correo: string; concepto?: string; monto: number; comision: number; pid?: string; cid?: string };
 type Payout = { id: string; amount: number; currency: string; arrival_date: number; status: string; description?: string | null; statement_descriptor?: string | null };
 
 // Verifica la firma de Stripe: v1 = HMAC-SHA256(secreto, "t.cuerpo"), con 5 minutos de tolerancia
@@ -63,12 +63,14 @@ Deno.serve(async (req) => {
         const src = (t.source && typeof t.source === "object" ? t.source : {}) as Record<string, any>;
         const cu = (src.customer && typeof src.customer === "object" ? src.customer : {}) as Record<string, any>;
         const bd = (src.billing_details || {}) as Record<string, any>;
+        const cid = cu.id || (typeof src.customer === "string" ? src.customer : "") || "";
         out.push({
           fecha: fechaMx(t.created), tipo: t.type,
           nombre: String(bd.name || cu.name || src.shipping?.name || "").slice(0, 80),
           correo: String(bd.email || src.receipt_email || cu.email || "").slice(0, 80),
           concepto: String(src.description || t.description || "").slice(0, 80),
           monto: t.amount / 100, comision: t.fee / 100,
+          ...(src.id ? { pid: String(src.id) } : {}), ...(cid ? { cid } : {}),
         });
       }
       if (!j.has_more || !j.data?.length) break;
@@ -84,8 +86,8 @@ Deno.serve(async (req) => {
   async function registrar(p: Payout) {
     const { data: ya } = await admin.from("ingresos").select("id,data").eq("data->>stripe_id", p.id).maybeSingle();
     if (ya) {
-      // Ya registrado: si aún no tiene sus clientes, se completan
-      if (!ya.data?.cobros) {
+      // Ya registrado: si aún no tiene sus clientes (o les falta el enlace a Stripe), se completan
+      if (!ya.data?.cobros || (ya.data.cobros.length && !ya.data.cobros[0].pid)) {
         const cobros = await cobrosDe(p.id);
         if (cobros) { await admin.from("ingresos").update({ data: { ...(ya.data || {}), cobros } }).eq("id", ya.id); completados++; }
       }
