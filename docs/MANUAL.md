@@ -126,6 +126,7 @@ docs/ESTRATEGIA-CORREO.md  Estrategia de correo y WhatsApp para la comunidad (pl
   - Al completarlo (en Pendientes o en el checklist) se marca el paso, avanza la etapa (`ETAPA_POR_PASO`) y se crea el siguiente (`crearPendiente` / `crearTareaPaso`).
   - Los pasos ya completados **no se listan** en Pendientes; viven en el checklist de la canción.
   - Al abrir la app se hace un barrido (`barrerPendientes`) para que las canciones que ya existían tengan su pendiente en cada área abierta.
+  - **Responsables por defecto (estudio):** Ariel: pasos 1–4 (asesoría, composición, contrato) y 11–16 (escuchas, registro, DistroKid, handoff). Memo: pasos 5–10 (agendar y semana de producción) con Ariel/Diego o Diego como co-responsables de referencia. Marketing: 17–24. `personaPorNombre` asigna al primer nombre; los demás quedan en la nota. Ariel puede reasignar manualmente cualquier tarea editándola.
 - **Lives:** se manejan con `CHECKLIST_LIVE`, de 6 pasos, y todo vive en Música.
   - Grabación (4) y Post (5) crean además un pendiente en **Audiovisual** (`AV_PASO_LIVE`, id `…-p<n>-av`).
   - Si se completa cualquiera de los dos, se cierran ambos.
@@ -326,6 +327,7 @@ Formato: fecha · qué cambió · dónde.
   - **Doble aprobación de gastos:** una solicitud necesita 2 aprobaciones de personas distintas para pasar a «aprobada»; no se puede aprobar la propia; un rechazo gana de inmediato y limpia las aprobaciones parciales. Se guarda en `data.aprobaciones[]`. Lo pidió Karla (`index.html`).
   - **Área Comunidad** (`#comunidad`): turquesa `#2ABFBF`, tipos de logro «Eventos comunitarios», «Testimonios», «Crecimiento de comunidad» e «Iniciativas de servicio». Solo interfaz; falta la migración para ampliar los `check` de área en SQL. Lo pidió Karla (`index.html`).
   - **RACI sticky fix:** los nombres del equipo ahora sí quedan fijos al desplazar, cambiando `border-collapse:collapse` por `border-collapse:separate;border-spacing:0` en la tabla. Lo pidió Ceci (`index.html`).
+  - **Responsables de canciones corregidos:** Ariel es el responsable por defecto de contratos (3–4), escuchas (11–12), registro/splitsheet/DistroKid (13–15) y handoff (16); los días de producción (6–10) quedan como Memo / Diego y la agenda (5) como Memo / Ariel / Diego (`campos-cancion.js`).
 
 - **2026-11-30**
   - **Disponibilidad de producción:** una fila por mes de producción (semanas 1, 2 y 3) con la de colchón hasta la derecha (`panelDisponibilidad`, `.disprow`).
