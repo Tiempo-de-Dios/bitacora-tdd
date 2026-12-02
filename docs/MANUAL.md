@@ -332,6 +332,7 @@ Formato: fecha · qué cambió · dónde.
   - **Migración 033 — área Comunidad en SQL:** amplía los `check` de `perfiles.area`, `perfiles.areas`, `tareas.area`, `logros.area`, `solicitudes_area.area`, `proyectos.area` y `equipos.area` para incluir `'comunidad'` (`supabase/migraciones/033_area_comunidad.sql`).
   - **Toast de error al editar perfil:** el error 23514 (check constraint) ya no muestra siempre el mensaje de usuario; solo lo muestra cuando se está editando el campo `usuario` (`index.html`).
   - **Editar solicitudes de gasto:** quien la pidió puede editar su solicitud mientras esté pendiente (concepto, monto, área, categoría, fecha, beneficiario, forma de pago, datos y notas). Cada edición queda en `data.historial` como «Editado» con la lista de campos que cambiaron (`index.html`).
+  - **Corrección de asignaciones en canciones:** `corregirAsignaciones()` corre una vez al cargar (flag `bitacora-asign-v2` en localStorage) y reasigna los pendientes abiertos de canciones según el `CHECKLIST_CANCION` actual, para que los que ya existían (asignados con la versión anterior) se actualicen (`index.html`).
 
 - **2026-11-30**
   - **Disponibilidad de producción:** una fila por mes de producción (semanas 1, 2 y 3) con la de colchón hasta la derecha (`panelDisponibilidad`, `.disprow`).

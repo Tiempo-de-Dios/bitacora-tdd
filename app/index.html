@@ -3066,7 +3066,18 @@ function crearPendiente(c){if(!puedeCanciones()||!tasksCol)return;
    (así las canciones que ya existían reciben su pendiente de Legal y de Marketing) */
 let barridoHecho=false;
 function barrerPendientes(){if(barridoHecho||!loadedC||!loadedT||!perfiles.length||!puedeCanciones()||!tasksCol)return;barridoHecho=true;
-  setTimeout(()=>canciones.filter(c=>c.etapa!=="bloqueado").forEach(c=>{try{crearPendiente(c)}catch(e){}}),300)}
+  setTimeout(()=>{canciones.filter(c=>c.etapa!=="bloqueado").forEach(c=>{try{crearPendiente(c)}catch(e){}});corregirAsignaciones()},300)}
+function corregirAsignaciones(){const K="bitacora-asign-v2";try{if(localStorage.getItem(K))return}catch(e){}
+  let n=0;tasks.filter(t=>t.cancion_id&&!t.hecha&&t.paso).forEach(t=>{
+    const c=canciones.find(x=>x.id===t.cancion_id);if(!c)return;
+    const P=pasosDe(c),paso=P[t.paso-1];if(!paso)return;
+    const r=paso[2],isAv=t.av,quien=String(r).split("/")[isAv?1:0]||String(r).split("/")[0],nom=quien.trim();
+    const p=isAv?null:personaPorNombre(nom);
+    const nid=p?p.id:null,nnom=p?p.nombre:nom;
+    if(t.responsable_id===nid&&t.responsable===nnom)return;
+    t.responsable=nnom;t.responsable_id=nid;saveTask(t);n++});
+  if(n)toast(`${n} pendiente${n>1?"s":""} de canciones reasignado${n>1?"s":""}.`);
+  try{localStorage.setItem(K,"1")}catch(e){}}
 /* Pendiente de un paso en su área. av: copia en Audiovisual de un paso live (Grabación, Post) */
 function crearTareaPaso(c,n,a,av){const id=`cancion-${c.id}-p${n}${av?"-av":""}`;if(findT(id))return;
   const P=pasosDe(c),[t,f,r]=P[n-1],quien=String(r).split("/")[av?1:0]||String(r).split("/")[0],nom=quien.trim(),p=av?null:personaPorNombre(nom),v=fechaPaso(c,n),hoy=key(new Date());
