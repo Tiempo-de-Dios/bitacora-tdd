@@ -311,6 +311,21 @@ Pestaña **Proyectos** en Formación, entre Logros y Entradas (`areaView.formaci
 - Los formularios públicos (entrada, canción, agenda, registro) usan funciones `security definer` que devuelven lo mínimo. Además llevan `noindex` y `no-referrer`.
 - Un token que se haya compartido por chat o correo se **rota**.
 
+## 11 bis. Optimización de egress (Supabase Free: 5+5 GB/mes)
+
+La Bitácora corre en el plan Free de Supabase. Estas medidas reducen el tráfico de salida:
+
+1. **Service Worker con caché stale-while-revalidate** (`app/sw.js`): guarda los archivos estáticos de la app (HTML, JS, íconos, fuentes de Google y CDN) en un `CacheStorage` llamado `bitacora-v1`. El navegador sirve la copia local al instante y descarga la versión nueva en segundo plano para la siguiente visita. Al subir una versión nueva, el SW se actualiza solo porque `.htaccess` le pone `no-cache`.
+2. **Compresión gzip** (`.htaccess`, `mod_deflate`): HTML, JS, CSS, JSON, SVG y el manifiesto se comprimen en Hostinger antes de llegar al navegador. Reduce entre 60 y 80 % del tamaño de cada respuesta.
+3. **Cache-Control en imágenes** (`.htaccess`): PNG, JPG, WEBP, SVG, íconos y fuentes llevan `max-age=31536000, immutable` (un año). Las fotos de perfil ya usan un nombre nuevo en cada subida, así que el caché no queda viejo.
+4. **Sincronización incremental con IndexedDB** (`makeCol` en `index.html`): las cinco tablas de `makeCol` (tareas, logros, proyectos, equipos, eventos) guardan sus datos en IndexedDB (`bitacora-cache`, versión 2). Al abrir la app, se pintan los datos locales de inmediato. La recarga de Supabase es **incremental**: solo trae filas con `actualizado` mayor que la última sincronización, y compara IDs para detectar borrados. La llave de IDB es `<perfil.id>-<tabla>` para que al cambiar de cuenta no se muestren datos ajenos; al cerrar sesión se limpia el caché.
+5. **Una sola carga de perfiles**: `start()` trae todos los perfiles en una sola consulta (antes eran dos: una por el usuario y otra por el equipo completo). `cargarCuentas` solo recarga perfiles si pasó más de un minuto.
+6. **Columnas específicas**: ninguna tabla usa `select("*")`. Cada consulta lista solo las columnas que la UI necesita: perfiles (12 columnas), gastos e ingresos (sin `actualizado`/`actualizado_por`), presupuestos (sin `actualizado`), canciones (sin `actualizado`), ligas y agendas de artistas, activos, sugerencias, solicitudes de área, las seis tablas CRM (personas, asistencias, seguimientos, donaciones, mensajes, boletines), referidos, `samply_eventos` (sin `payload`) y `entradas_formacion`. Las tablas con `data jsonb` conservan esa columna porque es el contenido principal.
+7. **Límites por periodo**: gastos e ingresos solo traen desde el año anterior (enero del año pasado en adelante); `crm_mensajes` solo trae los del último año (además del límite de 3 000).
+8. **Carga una vez por sesión**: todas las funciones `cargar*` tienen guardas de canal (`if(finCh||!sb)return;`) que impiden recargar al cambiar de pestaña. Los datos viven en memoria y se actualizan por Realtime.
+9. **Modo diagnóstico** (`?diag=1`): abre la app con `?diag=1` en la URL y aparece un panel fijo abajo que muestra los KB descargados, el número de llamadas y las últimas tablas. `_egress` en la consola tiene el detalle (`_egress.log`). Solo para el desarrollador; no afecta al equipo.
+10. **Sin descargas automáticas**: los archivos de Storage (entregables, canciones, sugerencias) solo se abajan cuando la persona los abre; no hay precarga.
+
 ## 12. Pendientes conocidos
 
 - **Correo SMTP propio** en Supabase para las invitaciones (ver `CLAUDE.md`).
@@ -323,6 +338,7 @@ Pestaña **Proyectos** en Formación, entre Logros y Entradas (`areaView.formaci
 Formato: fecha · qué cambió · dónde.
 
 - **2026-12-02**
+  - **Optimización de egress:** caché de estáticos en el Service Worker (stale-while-revalidate), compresión gzip y Cache-Control largo para imágenes en `.htaccess`, sincronización incremental con IndexedDB (marca de tiempo + detección de borrados, llave por usuario, limpieza al cerrar sesión), columnas específicas en **todas** las tablas (ninguna usa `select("*")`), límites por periodo en gastos/ingresos/crm_mensajes, una sola consulta de perfiles al entrar, seguimiento de KB por tabla (`?diag=1`) y sin descargas automáticas de archivos (`sw.js`, `.htaccess`, `index.html`).
   - **Repo en la organización de GitHub:** el repo pasó de `DESSuarez/bitacora-tdd` a `Tiempo-de-Dios/bitacora-tdd`. Se actualizaron la dirección en `CLAUDE.md` y la liga «Ver script» de las migraciones (`app/index.html`). La integración Git de Hostinger no logró conectar con la organización, así que el despliegue pasó a **GitHub Actions por FTP** (`.github/workflows/desplegar.yml`, secretos `FTP_SERVIDOR`, `FTP_USUARIO`, `FTP_CONTRASENA`; solo sube `.htaccess` y `app/`).
   - **«Solo las mías»** en Pendientes de cada área: botón que filtra para ver solo las tareas asignadas a la persona (`soloMisTareas`, `asignadoA`). La PM no lo ve. Lo pidió Memo (`index.html`).
   - **Doble aprobación de gastos:** una solicitud necesita 2 aprobaciones de personas distintas para pasar a «aprobada»; no se puede aprobar la propia; un rechazo gana de inmediato y limpia las aprobaciones parciales. Se guarda en `data.aprobaciones[]`. Lo pidió Karla (`index.html`).
