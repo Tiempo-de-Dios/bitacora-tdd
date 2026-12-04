@@ -3353,7 +3353,7 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="cnMinisterio"){const o=$("cnMinOtro");o.hidden=t.value!=="__nuevo";o.required=t.value==="__nuevo";if(!o.hidden)o.focus();return}
   if(t.dataset.clanz){const c=canciones.find(x=>x.id===t.dataset.clanz);if(!c)return;guardarCancion(c.id,{lanzamiento:t.value||null},true,t.value?"Fecha de lanzamiento guardada.":"Se quitó la fecha de lanzamiento.");eventoLanzamiento(c)}
   if(t.id==="lwArtista"&&t.value==="__nuevo"){const n=(window.prompt("Nombre del artista:")||"").trim();if(n&&lwForm){lwForm._artOtro=n;const o=document.createElement("option");o.value=o.textContent=n;t.insertBefore(o,t.lastElementChild);t.value=n}else t.value=lwForm?lwForm.artista||"":""}
-  if(t.id==="lwPortadaFile"&&t.files&&t.files[0]&&lwForm){lwForm._quitarPort=false;const url=URL.createObjectURL(t.files[0]);const prev=document.querySelector(".lwbig");if(prev)prev.src=url;else render()}});
+  if(t.id==="lwPortadaFile"&&t.files&&t.files[0]&&lwForm){lwForm._quitarPort=false;const url=URL.createObjectURL(t.files[0]);const prev=document.querySelector(".lwbig");if(prev)prev.src=url;else{const im=document.createElement("img");im.className="lwbig";im.src=url;t.closest("label").parentElement.prepend(im)}}});
 /* El lanzamiento (D0) aparece en el calendario como evento propio de la canción */
 function eventoLanzamiento(c){if(!eventosCol)return;const id="lanz-"+c.id,ev=eventos.find(x=>x.id===id);
   if(!c.lanzamiento){if(ev){eventos=eventos.filter(x=>x.id!==id);write(id,()=>eventosCol.doc(id).delete())}return}
@@ -3431,7 +3431,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   if(ds.lwborrar){confirmarAccion({titulo:"¿Borrar este lanzamiento?",texto:"Se quita de la web y de esta lista. Esto no se puede deshacer.",boton:"Sí, borrar"}).then(ok=>{if(!ok)return;sb.from("lanzamientos_web").delete().eq("id",ds.lwborrar).then(({error})=>{if(error)toast(error.message);else{toast("Borrado.");lwForm=null;render()}})});return}
   if(ds.lwquitarport!==undefined&&lwForm){lwForm.portada=null;lwForm._quitarPort=true;render();return}
   if(ds.lwpub){const c=canciones.find(x=>x.id===ds.lwpub);if(!c)return;const ya=lwDeCancion(c);if(ya){lwForm={...ya};areaView.marketing="canciones";if(location.hash!=="#marketing")location.hash="marketing";render();setTimeout(()=>{const el=document.querySelector("[data-lwsel]");if(el)el.scrollIntoView({behavior:"smooth",block:"center"})},80);return}
-    lwForm={titulo:tituloDe(c),artista:ministerioDe(c),tipo:"sencillo",fecha:c.lanzamiento||"",spotify:"",portada:null,publicado:true,cancion_id:c.id};areaView.marketing="canciones";if(location.hash!=="#marketing")location.hash="marketing";render();return}});
+    lwForm={titulo:tituloDe(c),artista:ministerioDe(c),tipo:"sencillo",fecha:c.lanzamiento||"",spotify:"",portada:null,publicado:true,cancion_id:c.id};areaView.marketing="canciones";if(location.hash!=="#marketing")location.hash="marketing";render();setTimeout(()=>{const el=$("lwFormEl");if(el)el.scrollIntoView({behavior:"smooth",block:"center"})},80);return}});
 /* Ventana de confirmación (en lugar de confirm del navegador) */
 function confirmarAccion({titulo,texto,boton}){return new Promise(res=>{let m=$("confModal");
   if(!m){m=document.createElement("div");m.id="confModal";m.className="cropper";m.setAttribute("role","alertdialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-labelledby","confTitulo");document.body.appendChild(m)}
