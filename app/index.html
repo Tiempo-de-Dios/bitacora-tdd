@@ -3246,8 +3246,8 @@ async function guardarLanzWeb(){if(!sb||!lwForm)return;
       portada=sb.storage.from("lanzamientos").getPublicUrl(path).data.publicUrl}catch(e){toast("No se pudo subir la portada: "+e.message);return}}
   if(lwForm._quitarPort)portada=null;
   const fila={titulo:titulo.slice(0,200),artista:art.slice(0,120),tipo,fecha,portada,spotify,publicado:lwForm.publicado!==false,cancion_id:lwForm.cancion_id||null};
-  if(ed){const {error}=await sb.from("lanzamientos_web").update(fila).eq("id",id);if(error){toast(error.message);return}toast("Guardado.")}
-  else{const {error}=await sb.from("lanzamientos_web").insert({id,...fila,creado_por:perfil?perfil.id:null});if(error){toast(error.message);return}toast("Publicado en la web.")}
+  if(ed){const {error}=await sb.from("lanzamientos_web").update(fila).eq("id",id);if(error){toast(error.message);return}const ix=lanzWeb.findIndex(x=>x.id===id);if(ix>=0)Object.assign(lanzWeb[ix],fila);toast("Guardado.")}
+  else{const {error}=await sb.from("lanzamientos_web").insert({id,...fila,creado_por:perfil?perfil.id:null});if(error){toast(error.message);return}lanzWeb.unshift({id,...fila,creado_por:perfil?perfil.id:null,creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()});toast("Publicado en la web.")}
   lwForm=null;render()}
 function renderCanciones(){const V=$("vCanciones");
   if(route!=="musica"){if(!puedeCanciones()){V.innerHTML=`<div class="readonly">Solo el equipo de ${esc(AREAS[route].n)} y la project manager pueden ver esto.</div>`;return}
