@@ -33,5 +33,6 @@ window.MIGRACIONES = [
   { n: "030_como_se_entero", resumen: "«¿Cómo te enteraste?» y quién invitó, con nombres unificados" },
   { n: "031_proyectos_formacion", resumen: "Formación → Proyectos (Charter, EDT, RACI, Gantt, Kanban, cierre) y datos del piloto" },
   { n: "032_finanzas_presupuesto_stripe_avisos", resumen: "aviso de gastos a Finanzas, presupuesto mensual, depósitos de Stripe y notificaciones al celular" },
-  { n: "033_area_comunidad", resumen: "área Comunidad: ampliar los checks de área en perfiles, tareas, logros, solicitudes, proyectos y equipos" }
+  { n: "033_area_comunidad", resumen: "área Comunidad: ampliar los checks de área en perfiles, tareas, logros, solicitudes, proyectos y equipos" },
+  { n: "034_lanzamientos_web", resumen: "lanzamientos para la web (discografía pública de tiempodedios.mx)" }
 ];

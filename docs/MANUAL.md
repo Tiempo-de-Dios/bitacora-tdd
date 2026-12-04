@@ -277,6 +277,16 @@ Pestaña **Proyectos** en Formación, entre Logros y Entradas (`areaView.formaci
 - **Notificaciones al celular** (Web Push): en su propio perfil cada quien activa «🔔 Notificaciones al celular» en cada dispositivo (`push_suscripciones`) y elige «1 hora antes de mis actividades» y «Resumen del día a las 7:30» (`perfiles.notif`). El cron `bitacora-push` (cada 15 min) llama a `crm` (`push`): avisa cuando faltan 45–60 minutos para cada actividad del calendario que esa persona ve, y manda el resumen (actividades de hoy y pendientes para hoy o atrasados) una vez al día. `app/sw.js` muestra la notificación y abre la app; `app/manifest.webmanifest` permite instalarla. En iPhone primero hay que **agregar la Bitácora a la pantalla de inicio** (iOS 16.4 o más). Llaves: `VAPID_PUBLIC` (también en `index.html`), `VAPID_PRIVATE` y `VAPID_SUBJECT` como secretos de la función `crm` (están en `supabase/.secretos-vapid.txt`, fuera de git).
 - **Proyectos → RACI:** los nombres del equipo quedan fijos arriba y el paquete fijo a la izquierda al desplazarse por la tabla.
 
+## 9 septies. Lanzamientos para la web (migración 034)
+
+Discografía pública de tiempodedios.mx. La web llama una sola función de lectura; nada de las tablas internas (CRM, finanzas, canciones) queda visible para `anon`.
+
+- **Tabla `lanzamientos_web`:** `titulo`, `artista`, `tipo` (sencillo / EP / álbum), `fecha`, `portada` (URL pública del bucket), `spotify` (URL de Spotify), `publicado`, `cancion_id` (liga opcional a `canciones`). RLS: Música, Marketing, PM o desarrollador.
+- **Función `lanzamientos_web()`:** `security definer`, `stable`, `set search_path = public`. Devuelve solo `titulo, artista, tipo, fecha, portada, spotify` de los lanzamientos publicados cuya fecha ya pasó (zona horaria `America/Mexico_City`), ordenados del más reciente al más antiguo, máximo 60. Grant a `anon` y `authenticated`.
+- **Contrato para la web:** `POST /rest/v1/rpc/lanzamientos_web` con la anon key. No requiere sesión.
+- **Bucket `lanzamientos`** (público): portadas redimensionadas a 1 000 px cuadrados en JPEG.
+- **UI** (Marketing → Lanzamientos → «En la web»): lista, formulario inline con vista previa de portada, publicar/despublicar. En el detalle de una canción con fecha de lanzamiento: «🌐 Publicar en la web» crea o abre el lanzamiento vinculado.
+
 ## 10. Migraciones
 
 | # | Qué hace |
@@ -290,6 +300,7 @@ Pestaña **Proyectos** en Formación, entre Logros y Entradas (`areaView.formaci
 | 019 | Activos |
 | 020 | Ligas limpias `/cancion/<ministerio>` |
 | 021 | Paso DistroKid (checklist de 24 pasos) |
+| **034** | Lanzamientos para la web: tabla `lanzamientos_web`, RLS (Música/Marketing/PM), función pública `lanzamientos_web()` (`security definer`, solo lectura), bucket público `lanzamientos` para portadas |
 | **033** | Área Comunidad: ampliar los `check` de `perfiles.area`, `perfiles.areas`, `tareas.area`, `logros.area`, `solicitudes_area.area`, `proyectos.area` y `equipos.area` |
 | **032** | Aviso de gastos a Finanzas (trigger `gastos_aviso` → `crm`), `presupuestos`, índice único de depósitos de Stripe en `ingresos`, `perfiles.notif`, `push_suscripciones` y cron `bitacora-push` |
 | **031** | Formación → Proyectos: `proyectos`, `equipos`, vista `eventos_proyectos` y datos del piloto (Eleva tu música, Plataforma de formación, Cursos masivos de formación, «Equipo base»; solo si no existen) |
@@ -322,6 +333,8 @@ Pestaña **Proyectos** en Formación, entre Logros y Entradas (`areaView.formaci
 
 Formato: fecha · qué cambió · dónde.
 
+- **2026-12-03**
+  - **Lanzamientos para la web** (migración 034): tabla `lanzamientos_web` con RLS, función pública `lanzamientos_web()` (`security definer`, solo lectura para `anon`), bucket público `lanzamientos` para portadas. UI en Marketing → Lanzamientos → «En la web» con formulario inline, portada recortada a 1 000 px, publicar/despublicar. Botón «🌐 Publicar en la web» en el detalle de canciones con fecha de lanzamiento. 12 lanzamientos de semilla (`index.html`, `migraciones.js`, `supabase/migraciones/034_lanzamientos_web.sql`).
 - **2026-12-02**
   - **Repo en la organización de GitHub:** el repo pasó de `DESSuarez/bitacora-tdd` a `Tiempo-de-Dios/bitacora-tdd`. Se actualizaron la dirección en `CLAUDE.md` y la liga «Ver script» de las migraciones (`app/index.html`). La integración Git de Hostinger no logró conectar con la organización, así que el despliegue pasó a **GitHub Actions por FTP** (`.github/workflows/desplegar.yml`, secretos `FTP_SERVIDOR`, `FTP_USUARIO`, `FTP_CONTRASENA`; solo sube `.htaccess` y `app/`).
   - **«Solo las mías»** en Pendientes de cada área: botón que filtra para ver solo las tareas asignadas a la persona (`soloMisTareas`, `asignadoA`). La PM no lo ve. Lo pidió Memo (`index.html`).

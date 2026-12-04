@@ -969,6 +969,12 @@ button.cmore:hover{color:var(--fg)}
 .smmanual{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:12px}.smmanual b{font-size:14px}.smmanual small{color:var(--muted);font-size:12.5px}
 .smnota{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-top:1px dashed var(--line);padding-top:10px}.smnota small{color:var(--muted)}
 @media (max-width:700px){.smform,.smgrid{grid-template-columns:1fr}}
+.lwport{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--surface);flex:none;border:1px solid var(--line)}
+.lwrow{display:flex;align-items:center;gap:12px;width:100%}.lwrow .lwi{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lwrow .lwi strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lwrow small{color:var(--muted);font-size:12.5px}
+.lwoff{opacity:.5}.lwbig{width:120px;height:120px;border-radius:12px;object-fit:cover;border:1px solid var(--line)}
+.lwform{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 0}.lwform .full{grid-column:1/-1}
+@media (max-width:700px){.lwform{grid-template-columns:1fr}}
 .confcard{max-width:440px;text-align:left;gap:10px}.confcard p{font-size:14.5px;color:var(--muted);margin:0;line-height:1.5}
 .confic{width:44px;height:44px;border-radius:12px;background:var(--flame-soft);color:var(--flame);display:grid;place-items:center}.confic svg{width:24px;height:24px}
 .confacts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}.confsi{background:var(--flame);color:#fff}
@@ -2966,6 +2972,7 @@ function descEtapa(c,k){return esLive(c)&&ETAPAS_LIVE[k]?ETAPAS_LIVE[k][1]:((ETA
 function insigniaLive(c){return esLive(c)?`<span class="clive" title="Canción live">🎤 Live</span>`:""}
 const ETAPA_C={intake:"var(--baby)",preproduccion:"var(--sol)",agendada:"#8E6BD8",produccion:"var(--flame)",registro:"#D9558E",marketing:"var(--sea)",completado:"#4CAF7A",bloqueado:"#7C8786"};
 let agendasArt=[],canciones=[],ligas=[],loadedC=false,cancionesErr="",cancionSel=null,cancionesCh=null;
+let lanzWeb=[],loadedLW=false,lwErr="",lwCh=null,lwForm=null;
 function puedeMusica(){return esPM()||enArea(perfil,"musica")}
 /* Ven y trabajan canciones: Música, Legal, Marketing, Audiovisual (lives) y la PM */
 function puedeCanciones(){return esPM()||["musica","legal","marketing","audiovisual"].some(a=>enArea(perfil,a))}
@@ -2985,6 +2992,14 @@ function cargarCanciones(){if(cancionesCh||!sb||!puedeCanciones())return;
     .on("postgres_changes",{event:"*",schema:"public",table:"ligas_artistas"},p=>{ligas=upd(ligas,p);renderKeep()})
     .on("postgres_changes",{event:"*",schema:"public",table:"agendas_artistas"},p=>{agendasArt=upd(agendasArt,p,a=>{});if(p.eventType==="UPDATE"&&p.new.reservado&&!(p.old||{}).reservado)toast(`📅 ${p.new.nombre||"Un artista"} apartó sus fechas de producción.`);renderKeep()})
     .subscribe(st=>{if(st==="SUBSCRIBED")load()})}
+function cargarLanzWeb(){if(lwCh||!sb||!puedeCanciones())return;
+  const load=async()=>{const {data,error}=await sb.from("lanzamientos_web").select("*").order("fecha",{ascending:false}).limit(200);
+    if(error)lwErr=/lanzamientos_web|42P01/.test((error.message||"")+(error.code||""))?"Falta correr la migración 034.":error.message;
+    else{lanzWeb=data||[];lwErr=""}loadedLW=true;renderKeep()};
+  const upd2=(p)=>{if(p.eventType==="DELETE")lanzWeb=lanzWeb.filter(x=>x.id!==(p.old&&p.old.id));
+    else{const i=lanzWeb.findIndex(x=>x.id===p.new.id);if(i>=0)lanzWeb[i]=p.new;else lanzWeb.unshift(p.new)}renderKeep()};
+  lwCh=sb.channel("rt-lanz-web").on("postgres_changes",{event:"*",schema:"public",table:"lanzamientos_web"},upd2).subscribe(st=>{if(st==="SUBSCRIBED")load()})}
+function lwDeCancion(c){return lanzWeb.find(lw=>lw.cancion_id===c.id)}
 function etapaPill(k,c){return `<span class="cpill" style="--c:${ETAPA_C[k]||"var(--muted)"}">${esc(nombreEtapa(c,k))}</span>`}
 function semanaTxt(k){const l=fromKey(k),v=addDays(l,4);return `${l.getDate()} ${MESES[l.getMonth()]} – ${v.getDate()} ${MESES[v.getMonth()]}`}
 /* ---------- Avance, siguiente paso y pendiente de cada canción ----------
@@ -3192,7 +3207,48 @@ function vistaPista(a){const cs=canciones.filter(c=>pasosPista(c,a).length);
       <div class="cprog">${barra(pc)}<b>${h}/${N}</b></div><small>${n?`Sigue: paso ${n} · ${esc(P[n-1][0])} · ${esc(P[n-1][2])}${fechaPaso(c,n)?` · ${shortDate(fechaPaso(c,n))}`:""}`:pistaCompleta(c,a)?"✓ Completo":a==="marketing"?`Música va en ${avance(c)} %`:"Esperando la aprobación de la composición"}</small></button></li>`};
   const bloque=(t,xs,vacio)=>`<section class="mini" style="--c:${AREAS[a].c}"><header><div class="mtit"><i></i><h3>${t}</h3></div><div class="mstats"><span><b>${xs.length}</b> canci${xs.length===1?"ón":"ones"}</span></div></header>${xs.length?`<ul class="mlist">${xs.map(fila).join("")}</ul>`:`<p class="none" style="margin:0">${vacio}</p>`}</section>`;
   return `<p class="dlnote" style="margin:0 0 14px">${a==="legal"?"Registro INDAUTOR / SACM y splitsheet firmado de cada canción. Corre aparte de la producción y no cuenta en las métricas de Música. Si la canción tiene un solo autor, el splitsheet ya viene marcado.":"Cada canción llega aquí como proyecto propio cuando Música completa su checklist al 100 %: handoff y pipeline D-Day hasta el reporte D+30."}</p>
-    <div class="minis">${bloque(a==="legal"?"En trámite":"En campaña",curso,"Nada en curso por ahora.")}${bloque(a==="legal"?"Por abrir":"En producción (todavía en Música)",espera,"—")}${bloque(a==="legal"?"Registradas":"Lanzadas",listas,"—")}</div>`}
+    <div class="minis">${bloque(a==="legal"?"En trámite":"En campaña",curso,"Nada en curso por ahora.")}${bloque(a==="legal"?"Por abrir":"En producción (todavía en Música)",espera,"—")}${bloque(a==="legal"?"Registradas":"Lanzadas",listas,"—")}</div>${a==="marketing"?seccionLanzWeb():""}`}
+/* ---------- Lanzamientos para la web (Marketing → «En la web») ---------- */
+function seccionLanzWeb(){
+  if(lwErr)return `<div class="readonly" style="margin-top:20px">${esc(lwErr)}</div>`;
+  if(!loadedLW)return `<div class="none" style="margin-top:20px">Cargando lanzamientos…</div>`;
+  const pub=lanzWeb.filter(x=>x.publicado).sort((a,b)=>b.fecha.localeCompare(a.fecha)),off=lanzWeb.filter(x=>!x.publicado);
+  const TLABEL={sencillo:"Sencillo",ep:"EP",album:"Álbum"};
+  const fila=lw=>`<li class="mli ${lw.publicado?"":"lwoff"}"><button type="button" class="mrow" data-lwsel="${esc(lw.id)}"><div class="lwrow">${lw.portada?`<img class="lwport" src="${esc(lw.portada)}" alt="" loading="lazy">`:`<span class="lwport" style="display:grid;place-items:center;font-size:20px">🎵</span>`}<div class="lwi"><strong>${esc(lw.titulo)}</strong><small>${esc(lw.artista)} · ${esc(TLABEL[lw.tipo]||lw.tipo)} · ${shortDate(lw.fecha)}${lw.publicado?"":" · <b style=\"color:var(--sol)\">Despublicado</b>"}${lw.spotify?` · <a href="${esc(lw.spotify)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Abrir en Spotify" style="color:var(--rosa)">♫</a>`:""}</small></div></div></button></li>`;
+  return `<section class="mini" style="--c:var(--rosa);margin-top:24px"><header><div class="mtit"><i></i><h3>En la web</h3></div><div class="mstats"><span><b>${pub.length}</b> publicado${pub.length!==1?"s":""}</span></div><button type="button" class="btn sm" data-lwnuevo="1">+ Publicar en la web</button></header>
+    <p class="dlnote" style="margin:0 0 8px">Lo que se muestra en la discografía de tiempodedios.mx. El sitio lo lee automáticamente con la función <code>lanzamientos_web()</code>.</p>
+    ${lwForm?formLanzWeb():""}
+    ${lanzWeb.length?`<ul class="mlist">${pub.map(fila).join("")}${off.length?`<li class="cfase">Despublicados</li>${off.map(fila).join("")}`:""}</ul>`:`<p class="none">Todavía no hay lanzamientos en la web.</p>`}</section>`}
+function formLanzWeb(){const f=lwForm,ed=!!f.id;
+  return `<form class="lwform sinform" id="lwFormEl">
+    <label class="full"><span>Título</span><input class="field" id="lwTitulo" value="${esc(f.titulo||"")}" maxlength="200" required></label>
+    <label><span>Artista</span>${selectMinisterio('id="lwArtista"',f.artista||"")}</label>
+    <label><span>Tipo</span><select class="field" id="lwTipo"><option value="sencillo" ${f.tipo==="sencillo"?"selected":""}>Sencillo</option><option value="ep" ${f.tipo==="ep"?"selected":""}>EP</option><option value="album" ${f.tipo==="album"?"selected":""}>Álbum</option></select></label>
+    <label><span>Fecha de lanzamiento</span><input class="field" type="date" id="lwFecha" value="${esc(f.fecha||"")}" required></label>
+    <label class="full"><span>Liga de Spotify</span><input class="field" type="url" id="lwSpotify" value="${esc(f.spotify||"")}" placeholder="https://open.spotify.com/…"></label>
+    <div class="full"><span style="font-size:13px;font-weight:700;display:block;margin-bottom:6px">Portada (cuadrada, JPG)</span><div style="display:flex;gap:12px;align-items:flex-end">${f.portada?`<img class="lwbig" src="${esc(f.portada)}" alt="">`:""}<label class="btn ghost sm" style="cursor:pointer"><input type="file" accept="image/*" id="lwPortadaFile" hidden>${f.portada?"Cambiar":"Subir portada"}</label>${f.portada&&ed?`<button type="button" class="btn ghost sm ebor" data-lwquitarport="1">Quitar</button>`:""}</div></div>
+    <div class="full" style="display:flex;gap:8px;flex-wrap:wrap;padding-top:6px"><button class="btn" type="submit">${ed?"Guardar":"Publicar"}</button><button type="button" class="btn ghost" data-lwcancel="1">Cancelar</button>${ed?`<button type="button" class="btn ghost" data-lwpublicar="${f.publicado?"0":"1"}">${f.publicado?"Despublicar":"Volver a publicar"}</button><button type="button" class="btn ghost ebor" data-lwborrar="${esc(f.id)}">Borrar</button>`:""}</div></form>`}
+function prepararPortadaLW(file){return new Promise((ok,ko)=>{const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{const s=Math.min(img.naturalWidth,img.naturalHeight),sx=(img.naturalWidth-s)/2,sy=(img.naturalHeight-s)/2;
+    const c=document.createElement("canvas"),t=Math.min(s,1000);c.width=c.height=t;
+    c.getContext("2d").drawImage(img,sx,sy,s,s,0,0,t,t);URL.revokeObjectURL(url);
+    c.toBlob(b=>b?ok(b):ko(new Error("No se pudo procesar la imagen")),"image/jpeg",.88)};
+  img.onerror=()=>{URL.revokeObjectURL(url);ko(new Error("No es una imagen válida"))};img.src=url})}
+async function guardarLanzWeb(){if(!sb||!lwForm)return;
+  const titulo=$("lwTitulo").value.trim(),art=$("lwArtista").value==="__nuevo"?(lwForm._artOtro||""):$("lwArtista").value,tipo=$("lwTipo").value,fecha=$("lwFecha").value,spotify=$("lwSpotify").value.trim()||null;
+  if(!titulo||!art||!fecha){toast("Faltan campos obligatorios.");return}
+  if(spotify&&!/^https:\/\/open\.spotify\.com\//.test(spotify)){toast("La liga debe ser de open.spotify.com");return}
+  const id=lwForm.id||crypto.randomUUID(),ed=!!lwForm.id;
+  let portada=lwForm.portada||null;const archFile=$("lwPortadaFile")&&$("lwPortadaFile").files[0];
+  if(archFile){toast("Subiendo portada…");
+    try{const blob=await prepararPortadaLW(archFile),path=`${id}/${Date.now()}.jpg`;
+      const {error}=await sb.storage.from("lanzamientos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"});if(error)throw error;
+      portada=sb.storage.from("lanzamientos").getPublicUrl(path).data.publicUrl}catch(e){toast("No se pudo subir la portada: "+e.message);return}}
+  if(lwForm._quitarPort)portada=null;
+  const fila={titulo:titulo.slice(0,200),artista:art.slice(0,120),tipo,fecha,portada,spotify,publicado:lwForm.publicado!==false,cancion_id:lwForm.cancion_id||null};
+  if(ed){const {error}=await sb.from("lanzamientos_web").update(fila).eq("id",id);if(error){toast(error.message);return}toast("Guardado.")}
+  else{const {error}=await sb.from("lanzamientos_web").insert({id,...fila,creado_por:perfil?perfil.id:null});if(error){toast(error.message);return}toast("Publicado en la web.")}
+  lwForm=null;render()}
 function renderCanciones(){const V=$("vCanciones");
   if(route!=="musica"){if(!puedeCanciones()){V.innerHTML=`<div class="readonly">Solo el equipo de ${esc(AREAS[route].n)} y la project manager pueden ver esto.</div>`;return}
     if(cancionSel){const c=canciones.find(x=>x.id===cancionSel);if(c){V.innerHTML=detalleCancion(c);return}if(loadedC)cancionSel=null}
@@ -3248,7 +3304,8 @@ function detalleCancion(c){const PS=pasosDe(c),live=esLive(c);const d=c.data||{}
     <div class="ehead"><div class="etop">${etapaPill(c.etapa,c)}${d.tipo?`<span class="chip tipo">${esc(d.tipo)}</span>`:""}<time datetime="${esc(c.creado)}">Registrada el ${fechaHora(c.creado)}</time></div>
       <h2>${esc(tituloDe(c))} ${insigniaLive(c)}</h2><p>${esc(creditoDe(c))}${d.nombre&&d.nombre!==ministerioDe(c)?" · "+esc(d.nombre):""}${d.bpm?" · "+esc(d.bpm)+" BPM":""}${d.tonalidad?" · "+esc(d.tonalidad):""}</p>
       <div class="cavance"><div class="cprog grande">${barra(p)}<b style="color:${colorAvance(p)}">${p}%</b></div><small>${live?`${hechos} de ${PS.length} pasos, desde la solicitud hasta que queda lista para publicar`:`Música: ${hechosPista(c,"musica")} de ${pasosPista(c,"musica").length} pasos de producción`}</small>${live?"":`<div class="cpistas">${pistasMini(c)}</div>`}</div>
-      ${puedeMusica()?`<div class="rbtns"><button type="button" class="btn" data-cagendar="${esc(c.id)}">${live?(c.semana?"Cambiar fecha de grabación":"Agendar grabación"):c.semana?"Cambiar semana de producción":"Agendar semana de producción"}</button>${c.semana?"":`<button type="button" class="btn ghost" data-cagendalink="${esc(c.id)}" title="El artista elige sus fechas">🔗 Enlace de agenda para el artista</button>`}<button type="button" class="btn ghost ebor" data-cdel="${esc(c.id)}" title="Borrar esta canción">${ICON_DEL} Borrar canción</button></div>`:""}</div>
+      ${puedeMusica()?`<div class="rbtns"><button type="button" class="btn" data-cagendar="${esc(c.id)}">${live?(c.semana?"Cambiar fecha de grabación":"Agendar grabación"):c.semana?"Cambiar semana de producción":"Agendar semana de producción"}</button>${c.semana?"":`<button type="button" class="btn ghost" data-cagendalink="${esc(c.id)}" title="El artista elige sus fechas">🔗 Enlace de agenda para el artista</button>`}<button type="button" class="btn ghost ebor" data-cdel="${esc(c.id)}" title="Borrar esta canción">${ICON_DEL} Borrar canción</button></div>${c.lanzamiento?`<div style="margin-top:6px"><button type="button" class="btn ghost sm" data-lwpub="${esc(c.id)}">🌐 ${lwDeCancion(c)?"Ver en lanzamientos web":"Publicar en la web"}</button></div>`:""}`:""}
+    </div>
     <div class="cpendiente">${pends.length?`<div><span class="evk2">Pendiente${pends.length>1?"s":""} actual${pends.length>1?"es":""}</span>${pends.map(t=>`<div class="cpend1"><strong><span class="cpar" style="--c:${AREAS[areaOf(t)].c}">${esc(AREAS[areaOf(t)].n)}</span> ${esc(t.titulo)}</strong><small>${esc(t.responsable||"Sin responsable")} · vence ${shortDate(venceDe(t))} ${canEdit(areaOf(t))?`<button type="button" class="btn ghost sm" data-verpend="${esc(t.id)}">Ver en Pendientes</button>`:""}</small></div>`).join("")}</div>`
       :n?`<div><span class="evk2">Siguiente paso</span><strong>${n}. ${esc(PS[n-1][0])}</strong><small>${esc(PS[n-1][2])} · todavía sin pendiente</small></div><button type="button" class="btn sm" data-cpend="${esc(c.id)}">Crear pendiente</button>`
       :procesoCompleto(c)?`<div><span class="evk2">Proceso completo</span><strong>${live?"Canción live lista y publicada 🎉":"Canción lanzada y reportada 🎉"}</strong></div>`:`<div><span class="evk2">En espera</span><strong>Legal se abre al aprobar la composición (paso 2).</strong></div>`}</div>
@@ -3294,7 +3351,9 @@ document.addEventListener("change",e=>{const t=e.target;
   if(t.dataset.cmin){let v=t.value;if(v==="__nuevo"){v=(window.prompt("Nombre del ministerio:","")||"").trim();if(!v){render();return}}
     guardarCancion(t.dataset.cmin,{ministerio:v.slice(0,120)||null},true,"Ministerio guardado.");return}
   if(t.id==="cnMinisterio"){const o=$("cnMinOtro");o.hidden=t.value!=="__nuevo";o.required=t.value==="__nuevo";if(!o.hidden)o.focus();return}
-  if(t.dataset.clanz){const c=canciones.find(x=>x.id===t.dataset.clanz);if(!c)return;guardarCancion(c.id,{lanzamiento:t.value||null},true,t.value?"Fecha de lanzamiento guardada.":"Se quitó la fecha de lanzamiento.");eventoLanzamiento(c)}});
+  if(t.dataset.clanz){const c=canciones.find(x=>x.id===t.dataset.clanz);if(!c)return;guardarCancion(c.id,{lanzamiento:t.value||null},true,t.value?"Fecha de lanzamiento guardada.":"Se quitó la fecha de lanzamiento.");eventoLanzamiento(c)}
+  if(t.id==="lwArtista"&&t.value==="__nuevo"){const n=(window.prompt("Nombre del artista:")||"").trim();if(n&&lwForm){lwForm._artOtro=n;const o=document.createElement("option");o.value=o.textContent=n;t.insertBefore(o,t.lastElementChild);t.value=n}else t.value=lwForm?lwForm.artista||"":""}
+  if(t.id==="lwPortadaFile"&&t.files&&t.files[0]&&lwForm){lwForm._quitarPort=false;const url=URL.createObjectURL(t.files[0]);const prev=document.querySelector(".lwbig");if(prev)prev.src=url;else render()}});
 /* El lanzamiento (D0) aparece en el calendario como evento propio de la canción */
 function eventoLanzamiento(c){if(!eventosCol)return;const id="lanz-"+c.id,ev=eventos.find(x=>x.id===id);
   if(!c.lanzamiento){if(ev){eventos=eventos.filter(x=>x.id!==id);write(id,()=>eventosCol.doc(id).delete())}return}
@@ -3320,6 +3379,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="ligaForm")return;
   const {data,error}=await sb.from("ligas_artistas").insert({nombre:n.slice(0,120)}).select().single();
   if(error){toast("No se pudo crear la liga: "+error.message);return}
   if(!ligas.some(x=>x.id===data.id))ligas.unshift(data);render();copiarTexto(ligaCancion(data.id),`Liga de ${n} creada y copiada. Compártela solo con esa persona.`)});
+document.addEventListener("submit",e=>{if(e.target.id!=="lwFormEl")return;e.preventDefault();guardarLanzWeb()});
 function copiarTexto(txt,ok){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(ok),()=>window.prompt("Copia la liga:",txt))}
 async function borrarCancion(id){const c=canciones.find(x=>x.id===id);if(!c||!sb)return;
   const {error}=await sb.from("canciones").delete().eq("id",id);if(error){toast("No se pudo borrar: "+error.message);return}
@@ -3363,7 +3423,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
     const ev=eventos.find(x=>x.cancion_id===c.id&&x.tipo==="produccion");
     if(ev)abrirEvento(ev.id,null);else{const l=op?op.inicio:proximaLibre();abrirEvento(null,l,{tipo:"produccion",tipoProd:tp,area:"musica",titulo:`Producción · «${(c.data||{}).titulo||"Sin título"}»`,fin:op?op.fin:key(addDays(fromKey(l),4)),hora:H.inicio,horaFin:H.fin,cancion_id:c.id})}return}
   if(ds.cdel){const c=canciones.find(x=>x.id===ds.cdel);if(!c)return;
-    confirmarAccion({titulo:"¿Borrar esta canción?",texto:`Vas a borrar «${tituloDe(c)}» de ${creditoDe(c)}. También se borran sus archivos, su pendiente abierto y sus fechas en el calendario. Esto no se puede deshacer.`,boton:"Sí, borrar canción"}).then(ok=>{if(ok)borrarCancion(c.id)});return}});
+    confirmarAccion({titulo:"¿Borrar esta canción?",texto:`Vas a borrar «${tituloDe(c)}» de ${creditoDe(c)}. También se borran sus archivos, su pendiente abierto y sus fechas en el calendario. Esto no se puede deshacer.`,boton:"Sí, borrar canción"}).then(ok=>{if(ok)borrarCancion(c.id)});return}
+  if(ds.lwnuevo!==undefined){lwForm={titulo:"",artista:"",tipo:"sencillo",fecha:"",spotify:"",portada:null,publicado:true,cancion_id:null};render();setTimeout(()=>{const el=$("lwTitulo");if(el)el.focus()},30);return}
+  if(ds.lwsel){const lw=lanzWeb.find(x=>x.id===ds.lwsel);if(lw)lwForm={...lw};render();return}
+  if(ds.lwcancel!==undefined){lwForm=null;render();return}
+  if(ds.lwpublicar!==undefined){if(!lwForm||!lwForm.id)return;const pub=ds.lwpublicar==="1";sb.from("lanzamientos_web").update({publicado:pub}).eq("id",lwForm.id).then(({error})=>{if(error)toast(error.message);else{toast(pub?"Publicado de nuevo.":"Despublicado.");lwForm=null;render()}});return}
+  if(ds.lwborrar){confirmarAccion({titulo:"¿Borrar este lanzamiento?",texto:"Se quita de la web y de esta lista. Esto no se puede deshacer.",boton:"Sí, borrar"}).then(ok=>{if(!ok)return;sb.from("lanzamientos_web").delete().eq("id",ds.lwborrar).then(({error})=>{if(error)toast(error.message);else{toast("Borrado.");lwForm=null;render()}})});return}
+  if(ds.lwquitarport!==undefined&&lwForm){lwForm.portada=null;lwForm._quitarPort=true;render();return}
+  if(ds.lwpub){const c=canciones.find(x=>x.id===ds.lwpub);if(!c)return;const ya=lwDeCancion(c);if(ya){lwForm={...ya};areaView.marketing="canciones";if(location.hash!=="#marketing")location.hash="marketing";render();setTimeout(()=>{const el=document.querySelector("[data-lwsel]");if(el)el.scrollIntoView({behavior:"smooth",block:"center"})},80);return}
+    lwForm={titulo:tituloDe(c),artista:ministerioDe(c),tipo:"sencillo",fecha:c.lanzamiento||"",spotify:"",portada:null,publicado:true,cancion_id:c.id};areaView.marketing="canciones";if(location.hash!=="#marketing")location.hash="marketing";render();return}});
 /* Ventana de confirmación (en lugar de confirm del navegador) */
 function confirmarAccion({titulo,texto,boton}){return new Promise(res=>{let m=$("confModal");
   if(!m){m=document.createElement("div");m.id="confModal";m.className="cropper";m.setAttribute("role","alertdialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-labelledby","confTitulo");document.body.appendChild(m)}
@@ -5303,7 +5371,7 @@ async function start(){
       if(old&&(pjDirty[d.id]||(old.actualizado&&srv.actualizado&&old.actualizado>srv.actualizado)))return old;return normP({...srv,id:d.id})});
     prev.forEach((x,id)=>{if(pjDirty[id]&&!proyectos.some(y=>y.id===id))proyectos.push(x)});
     pjErr="";loadedP=true;renderKeep()},err=>{loadedP=true;pjErr=/proyectos|PGRST205|42P01/.test(err&&err.message||"")?"Falta correr la migración 031 en Supabase para usar Proyectos.":"No se pudieron leer los proyectos: "+(err&&err.message||"");renderKeep()});
-  cargarEntradas();cargarSolicitudes();cargarTrivia();cargarSugerencias();cargarCalendario();cargarCanciones();cargarFinanzas();cargarSamplyEventos();cargarActivos();cargarCrm();
+  cargarEntradas();cargarSolicitudes();cargarTrivia();cargarSugerencias();cargarCalendario();cargarCanciones();cargarLanzWeb();cargarFinanzas();cargarSamplyEventos();cargarActivos();cargarCrm();
   let gotT=false,gotL=false;
   const timer=setTimeout(()=>setStatus("No se pudo conectar todavía; revisa tu conexión.",true),10000);
   const done=()=>{if(gotT&&gotL){clearTimeout(timer);setStatus("")}};
