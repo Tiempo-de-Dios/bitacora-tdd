@@ -3220,9 +3220,11 @@ function seccionLanzWeb(){
     ${lwForm?formLanzWeb():""}
     ${lanzWeb.length?`<ul class="mlist">${pub.map(fila).join("")}${off.length?`<li class="cfase">Despublicados</li>${off.map(fila).join("")}`:""}</ul>`:`<p class="none">Todavía no hay lanzamientos en la web.</p>`}</section>`}
 function formLanzWeb(){const f=lwForm,ed=!!f.id;
+  const _arts=(f.artista||"").split(" × ").map(s=>s.trim()).filter(Boolean),_main=_arts[0]||"",_colab=_arts.slice(1);
   return `<form class="lwform sinform" id="lwFormEl">
     <label class="full"><span>Título</span><input class="field" id="lwTitulo" value="${esc(f.titulo||"")}" maxlength="200" required></label>
-    <label><span>Artista</span>${selectMinisterio('id="lwArtista"',f.artista||"")}</label>
+    <label><span>Artista</span>${selectMinisterio('id="lwArtista"',_main)}</label>
+    <div class="full ccolab"><span style="font-size:13px;font-weight:700">También con <small>(opcional)</small></span><div class="cemulti">${chipsColab("lwColab",_colab,_main)||'<small class="ehint">No hay otros ministerios registrados.</small>'}</div></div>
     <label><span>Tipo</span><select class="field" id="lwTipo"><option value="sencillo" ${f.tipo==="sencillo"?"selected":""}>Sencillo</option><option value="ep" ${f.tipo==="ep"?"selected":""}>EP</option><option value="album" ${f.tipo==="album"?"selected":""}>Álbum</option></select></label>
     <label><span>Fecha de lanzamiento</span><input class="field" type="date" id="lwFecha" value="${esc(f.fecha||"")}" required></label>
     <label class="full"><span>Liga de Spotify</span><input class="field" type="url" id="lwSpotify" value="${esc(f.spotify||"")}" placeholder="https://open.spotify.com/…"></label>
@@ -3235,8 +3237,10 @@ function prepararPortadaLW(file){return new Promise((ok,ko)=>{const img=new Imag
     c.toBlob(b=>b?ok(b):ko(new Error("No se pudo procesar la imagen")),"image/jpeg",.88)};
   img.onerror=()=>{URL.revokeObjectURL(url);ko(new Error("No es una imagen válida"))};img.src=url})}
 async function guardarLanzWeb(){if(!sb||!lwForm)return;
-  const titulo=$("lwTitulo").value.trim(),art=$("lwArtista").value==="__nuevo"?(lwForm._artOtro||""):$("lwArtista").value,tipo=$("lwTipo").value,fecha=$("lwFecha").value,spotify=$("lwSpotify").value.trim()||null;
-  if(!titulo||!art||!fecha){toast("Faltan campos obligatorios.");return}
+  const titulo=$("lwTitulo").value.trim(),mainArt=$("lwArtista").value==="__nuevo"?(lwForm._artOtro||""):$("lwArtista").value,tipo=$("lwTipo").value,fecha=$("lwFecha").value,spotify=$("lwSpotify").value.trim()||null;
+  const lwColabs=[...document.querySelectorAll("[name=lwColab]:checked")].map(x=>x.value).filter(x=>x!==mainArt);
+  const art=[mainArt,...lwColabs].filter(Boolean).join(" × ");
+  if(!titulo||!mainArt||!fecha){toast("Faltan campos obligatorios.");return}
   if(spotify&&!/^https:\/\/open\.spotify\.com\//.test(spotify)){toast("La liga debe ser de open.spotify.com");return}
   const id=lwForm.id||crypto.randomUUID(),ed=!!lwForm.id;
   let portada=lwForm.portada||null;const archFile=$("lwPortadaFile")&&$("lwPortadaFile").files[0];
@@ -3245,7 +3249,7 @@ async function guardarLanzWeb(){if(!sb||!lwForm)return;
       const {error}=await sb.storage.from("lanzamientos").upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000"});if(error)throw error;
       portada=sb.storage.from("lanzamientos").getPublicUrl(path).data.publicUrl}catch(e){toast("No se pudo subir la portada: "+e.message);return}}
   if(lwForm._quitarPort)portada=null;
-  const fila={titulo:titulo.slice(0,200),artista:art.slice(0,120),tipo,fecha,portada,spotify,publicado:lwForm.publicado!==false,cancion_id:lwForm.cancion_id||null};
+  const fila={titulo:titulo.slice(0,200),artista:art,tipo,fecha,portada,spotify,publicado:lwForm.publicado!==false,cancion_id:lwForm.cancion_id||null};
   if(ed){const {error}=await sb.from("lanzamientos_web").update(fila).eq("id",id);if(error){toast(error.message);return}const ix=lanzWeb.findIndex(x=>x.id===id);if(ix>=0)Object.assign(lanzWeb[ix],fila);toast("Guardado.")}
   else{const {error}=await sb.from("lanzamientos_web").insert({id,...fila,creado_por:perfil?perfil.id:null});if(error){toast(error.message);return}lanzWeb.unshift({id,...fila,creado_por:perfil?perfil.id:null,creado_en:new Date().toISOString(),actualizado_en:new Date().toISOString()});toast("Publicado en la web.")}
   lwForm=null;render()}
@@ -3431,7 +3435,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   if(ds.lwborrar){confirmarAccion({titulo:"¿Borrar este lanzamiento?",texto:"Se quita de la web y de esta lista. Esto no se puede deshacer.",boton:"Sí, borrar"}).then(ok=>{if(!ok)return;sb.from("lanzamientos_web").delete().eq("id",ds.lwborrar).then(({error})=>{if(error)toast(error.message);else{toast("Borrado.");lwForm=null;render()}})});return}
   if(ds.lwquitarport!==undefined&&lwForm){lwForm.portada=null;lwForm._quitarPort=true;render();return}
   if(ds.lwpub){const c=canciones.find(x=>x.id===ds.lwpub);if(!c)return;cancionSel=null;const ya=lwDeCancion(c);if(ya){lwForm={...ya};areaView.marketing="canciones";if(location.hash!=="#marketing")location.hash="marketing";render();setTimeout(()=>{const el=document.querySelector("[data-lwsel]");if(el)el.scrollIntoView({behavior:"smooth",block:"center"})},80);return}
-    lwForm={titulo:tituloDe(c),artista:ministerioDe(c),tipo:"sencillo",fecha:c.lanzamiento||"",spotify:"",portada:null,publicado:true,cancion_id:c.id};areaView.marketing="canciones";if(location.hash!=="#marketing")location.hash="marketing";render();setTimeout(()=>{const el=$("lwFormEl");if(el)el.scrollIntoView({behavior:"smooth",block:"center"})},80);return}});
+    lwForm={titulo:tituloDe(c),artista:creditoDe(c),tipo:"sencillo",fecha:c.lanzamiento||"",spotify:"",portada:null,publicado:true,cancion_id:c.id};areaView.marketing="canciones";if(location.hash!=="#marketing")location.hash="marketing";render();setTimeout(()=>{const el=$("lwFormEl");if(el)el.scrollIntoView({behavior:"smooth",block:"center"})},80);return}});
 /* Ventana de confirmación (en lugar de confirm del navegador) */
 function confirmarAccion({titulo,texto,boton}){return new Promise(res=>{let m=$("confModal");
   if(!m){m=document.createElement("div");m.id="confModal";m.className="cropper";m.setAttribute("role","alertdialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-labelledby","confTitulo");document.body.appendChild(m)}
