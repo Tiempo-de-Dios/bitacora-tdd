@@ -20,8 +20,8 @@ const BTN=[72,980,400,174],CAJA=[492,979,1008,1154];
 const FIJOS=[
   {r:[["TIEMPO DE DIOS · MÚSICA","m500"]],caja:[753,72,1006,82],cap:1,al:"right"},
   {r:[["GDL.MEX · EST 2023","m500"]],caja:[809,97,1006,107],cap:1,al:"right"},
-  {r:[["Tiempo de Dios","a900"]],caja:[118,198,964,307]},
-  {r:[["Sessions.","a900"]],caja:[161,310,919,437],c:"flame"},
+  // Sin «Sessions.»: «Tiempo de Dios» va centrado en el espacio que ocupaban las dos líneas (198 a 437)
+  {r:[["Tiempo de Dios","a900"]],caja:[118,263,964,372]},
   {r:[["Una noche de oración, música y misión.","a400"]],caja:[215,498,866,532]},
   {r:[["Tiempo de Dios","a700"],[" es una organización sin fines de lucro al servicio de los","a400"]],caja:[122,579,958,604],g:"p"},
   {r:[["ministerios de música católica, que busca formarlos, acompañarlos e","a400"]],caja:[135,620,947,645],g:"p"},
