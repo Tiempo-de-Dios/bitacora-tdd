@@ -16,12 +16,14 @@ const QR_JS="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcod
 const BTN=[72,980,400,174],CAJA=[492,979,1008,1154];
 
 /* Textos fijos con su caja de tinta en el original [x0,y0,x1,y1]. «g» agrupa líneas que comparten tamaño.
+   «ref»: el tamaño sale de ajustar ese otro texto al ancho de la caja. «alto»: el tamaño sale del alto de la caja.
    «cap»: la caja es la altura de las mayúsculas y el ancho se logra con espaciado entre letras (textos en Plex Mono). */
 const FIJOS=[
   {r:[["TIEMPO DE DIOS · MÚSICA","m500"]],caja:[753,72,1006,82],cap:1,al:"right"},
   {r:[["GDL.MEX · EST 2023","m500"]],caja:[809,97,1006,107],cap:1,al:"right"},
-  // Sin «Sessions.»: «Tiempo de Dios» va centrado en el espacio que ocupaban las dos líneas (198 a 437)
-  {r:[["Tiempo de Dios","a900"]],caja:[118,263,964,372]},
+  // Título en dos líneas: «Tiempo de» del tamaño del título original y «DIOS» en Flame, un poco más grande (por alto)
+  {r:[["Tiempo de","a900"]],caja:[118,198,964,307],ref:"Tiempo de Dios"},
+  {r:[["DIOS","a900"]],caja:[118,318,964,430],alto:1,c:"flame"},
   {r:[["Una noche de oración, música y misión.","a400"]],caja:[215,498,866,532]},
   {r:[["Tiempo de Dios","a700"],[" es una organización sin fines de lucro al servicio de los","a400"]],caja:[122,579,958,604],g:"p"},
   {r:[["ministerios de música católica, que busca formarlos, acompañarlos e","a400"]],caja:[135,620,947,645],g:"p"},
@@ -56,7 +58,8 @@ function diseno(x,D){const ops=[{k:"rect",x:0,y:0,w:1080,h:1440,c:COL.fondo}];
   // tamaños: los textos normales se ajustan al ancho de tinta; los de un grupo usan la mediana
   const tam=FIJOS.map(e=>{const [x0,y0,x1,y1]=e.caja;
     if(e.cap){const h=medir(x,[["H",e.r[0][1]]],100,0).a/100,s=(y1-y0)/h,n=e.r[0][0].length,m=medir(x,e.r,s,0);return {s,ls:Math.max(0,(x1-x0-m.tinta)/(n-1))}}
-    return {s:100*(x1-x0)/medir(x,e.r,100,0).tinta,ls:0}});
+    if(e.alto){const m=medir(x,e.r,100,0);return {s:100*(y1-y0)/(m.a+m.d),ls:0}}
+    return {s:100*(x1-x0)/medir(x,e.ref?[[e.ref,e.r[0][1]]]:e.r,100,0).tinta,ls:0}});
   const grupos={};FIJOS.forEach((e,i)=>{if(e.g)(grupos[e.g]=grupos[e.g]||[]).push(tam[i].s)});
   FIJOS.forEach((e,i)=>{const [x0,y0,x1,y1]=e.caja,s=e.g?mediana(grupos[e.g]):tam[i].s,ls=tam[i].ls,m=medir(x,e.r,s,ls);
     const y=e.cap?y1:(y0+y1)/2+(m.a-m.d)/2;
