@@ -1513,7 +1513,6 @@ select{-webkit-appearance:none;appearance:none;background-image:url("data:image/
 select:disabled{cursor:default;opacity:.7}
 /* Sin zoom y sin rebote: el desplazamiento termina en el borde de arriba y de abajo (también en ventanas y tablas con scroll) */
 html,body{overscroll-behavior:none}
-*{overscroll-behavior:contain}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-gutter:stable}
 /* Títulos de sección o tarjeta: Archivo 800 condensado en MAYÚSCULAS. Cifras grandes: Archivo 900 aún más condensado */
 .rhead h2,.fh2,.wk-h h4,.agroup h3,.lform h3,.pmhead h3,.acard .top h3,.sinacc h2,.empty strong,.caja h3,.sugform h3,.done h2{font-family:var(--display);font-weight:800;font-stretch:75%;text-transform:uppercase;line-height:1;letter-spacing:0}
@@ -1531,7 +1530,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 /* Barras de avance: crecen desde 0 la primera vez que se abre la vista */
 .entra .bar i,.entra .hbar .trk i,.entra .cbar i,.entra .gbars i{transform-origin:left;animation:tdd-crece .9s var(--ease) both;animation-delay:.2s}
 /* Perfil: sin degradado de colores de área; la portada vacía va en Night y la tarjeta sin relleno */
-.carta .pcover:not(.conimg){background:var(--night)!important}
+.carta .pcover:not(.conimg):not(.concolor){background:var(--night)!important}
 .profile{background:transparent}
 .av.xxl{border-color:var(--crema)}
 .carta .pinfo input,.carta .pinfo h2{font-stretch:62%;font-size:clamp(36px,4vw,52px);line-height:1}
@@ -1564,6 +1563,12 @@ input[type=file]{font:400 13px/1.4 var(--body);color:var(--muted)}
 .cumn:focus-visible{outline:2px solid var(--flame);outline-offset:2px;border-radius:4px}
 .cummes li small{font:500 11px/1 var(--mono);color:var(--muted);white-space:nowrap}
 .cummes .none{margin:0}
+.wapdf{margin:2px 0 4px;font-size:14px;line-height:1.5}.wapdf i{font-style:normal;color:var(--muted)}
+/* Portada de color: muestras de la paleta dentro de la portada */
+.pcolores{position:absolute;left:16px;top:56px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-radius:18px;background:rgba(27,28,26,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:tdd-desliza .35s var(--ease) both}
+.pcolor{width:30px;height:30px;border-radius:50%;border:0;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);cursor:pointer;transition:transform .2s var(--ease)}
+.pcolor:hover{transform:scale(1.08)}
+.pcolor[aria-pressed="true"]{box-shadow:0 0 0 2px var(--night),0 0 0 4px #fff}
 </style>
 </head>
 <body>
@@ -3965,9 +3970,11 @@ function cartaPersona(p,self,puede,email){const ar=[p.area,...(p.areas||[])].fil
   const cols=ar.length?ar.map(a=>AREAS[a].c):["var(--flame)"],cover=cols.length>1?`linear-gradient(110deg,${cols.map((c,i)=>`${c} ${Math.round(i/cols.length*100)}% ${Math.round((i+1)/cols.length*100)}%`).join(",")})`:cols[0];
   const chips=ar.length?ar.map(a=>`<a class="chip area" href="#${a}" style="--c:${AREAS[a].c}">${AREA_ICON[a]||""}${AREAS[a].n}</a>`).join(""):ACCESO_TOTAL.includes(p.rol)?`<span class="chip">Todas las áreas</span>`:`<span class="chip">Sin área asignada</span>`;
   const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  const pc=portadaColor(p.portada),img=p.portada&&!pc;
   return `<article class="profile carta">
-    <div class="pcover ${p.portada?"conimg":""}" data-pcover="${p.id}" style="background:${p.portada?`url(&quot;${esc(portadaUrl(p.portada))}&quot;) 50% ${portadaY(p.portada)}%/cover no-repeat, `:""}${cover}"><span class="pmarca">Tiempo de Dios</span>
-      ${self?`<div class="pcoveracts"><label class="pcoverbtn" title="Sube una imagen horizontal; se recorta a lo ancho">${CAM}<span>${p.portada?"Cambiar portada":"Poner portada"}</span><input type="file" accept="image/*" data-portada="${p.id}" hidden></label>${p.portada?`<button type="button" class="pcoverbtn" data-ajportada="${p.id}" title="Arrastra la imagen hacia arriba o hacia abajo">↕ Ajustar</button>`:""}${p.portada?`<button type="button" class="pcoverbtn" data-quitarportada="${p.id}" title="Volver a los colores de tus áreas">Quitar</button>`:""}</div>`:""}</div>
+    <div class="pcover ${img?"conimg":pc?"concolor":""}" data-pcover="${p.id}" style="background:${img?`url(&quot;${esc(portadaUrl(p.portada))}&quot;) 50% ${portadaY(p.portada)}%/cover no-repeat, ${cover}`:pc||cover}"><span class="pmarca">Tiempo de Dios</span>
+      ${self?`<div class="pcoveracts"><label class="pcoverbtn" title="Sube una imagen horizontal; se recorta a lo ancho">${CAM}<span>${img?"Cambiar portada":"Poner foto"}</span><input type="file" accept="image/*" data-portada="${p.id}" hidden></label><button type="button" class="pcoverbtn" data-pcolores="1" aria-expanded="${colPortada}" title="Portada de un solo color">🎨 <span>Color</span></button>${img?`<button type="button" class="pcoverbtn" data-ajportada="${p.id}" title="Arrastra la imagen hacia arriba o hacia abajo">↕ Ajustar</button>`:""}${p.portada?`<button type="button" class="pcoverbtn" data-quitarportada="${p.id}" title="Volver a la portada en Night">Quitar</button>`:""}</div>
+      ${colPortada?`<div class="pcolores" role="group" aria-label="Color de la portada">${COLORES_PORTADA.map(([n,c])=>`<button type="button" class="pcolor" data-pcolor="${c}" style="--c:${c}" title="${n}" aria-label="${n}" aria-pressed="${pc===c}"></button>`).join("")}</div>`:""}`:""}</div>
     <div class="pbody">
       <div class="pfoto" ${puede?`data-drop="${p.id}" title="Arrastra o pega una imagen aquí"`:""}>${av(p,"xxl")}${puede?`<label class="fotobtn" title="${p.foto?"Cambiar foto":"Subir foto"}" aria-label="${p.foto?"Cambiar foto":"Subir foto"}">${CAM}<input type="file" accept="image/*" data-foto="${p.id}" hidden></label>`:""}</div>
       <div class="pinfo">${puede?`<input data-pnombre="${p.id}" value="${esc(p.nombre)}" maxlength="60" aria-label="Nombre" title="Nombre: como te ve el equipo">`:`<h2>${esc(p.nombre)}</h2>`}
@@ -4068,6 +4075,10 @@ function recortarPortada(file){return new Promise((ok,ko)=>{const img=new Image(
     c.getContext("2d").drawImage(img,0,0,W,H);URL.revokeObjectURL(url);c.toBlob(b=>b?ok(b):ko(new Error("No se pudo preparar la imagen")),"image/jpeg",.86)};
   img.onerror=()=>{URL.revokeObjectURL(url);ko(new Error("Ese archivo no es una imagen que el navegador pueda abrir"))};img.src=url})}
 function portadaUrl(u){return String(u||"").split("#")[0]}
+/* Portada de un solo color: se guarda en perfiles.portada como «color:#RRGGBB» (colores del manual de marca) */
+const COLORES_PORTADA=[["Night","#1B1C1A"],["Flame","#FF3D1A"],["Deep sea green","#457A7F"],["Baby blue","#98D5E0"],["Sol","#F2B33D"],["Lavanda","#7E5BD0"],["Rosa","#D9558E"],["Turquesa","#2ABFBF"]];
+let colPortada=false;
+function portadaColor(u){const m=String(u||"").match(/^color:(#[0-9a-f]{6})$/i);return m?m[1].toUpperCase():null}
 function portadaY(u){const m=String(u||"").match(/#y=(\d{1,3})/);return m?Math.min(100,+m[1]):50}
 /* Ajustar la portada: se arrastra hacia arriba o hacia abajo; Guardar o Cancelar */
 let ajPortada=null;
@@ -4101,6 +4112,10 @@ async function quitarPortada(id){const antes=(perfiles.find(x=>x.id===id)||{}).p
   const vieja=rutaFoto(antes);if(vieja&&vieja.startsWith(id+"/"))sb.storage.from("fotos").remove([vieja]).catch(()=>{})}
 document.addEventListener("change",e=>{const f=e.target.closest&&e.target.closest("[data-portada]");if(f&&f.files&&f.files[0]){subirPortada(f.dataset.portada,f.files[0]);f.value=""}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-quitarportada]");if(b)quitarPortada(b.dataset.quitarportada)});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-pcolores],[data-pcolor]");if(!b||!perfil)return;
+  if(b.dataset.pcolores){colPortada=!colPortada;render();return}
+  const antes=(perfiles.find(x=>x.id===perfil.id)||{}).portada||"";colPortada=false;await actualizarPerfil(perfil.id,{portada:"color:"+b.dataset.pcolor});
+  const vieja=portadaColor(antes)?null:rutaFoto(antes);if(vieja&&vieja.startsWith(perfil.id+"/"))sb.storage.from("fotos").remove([vieja]).catch(()=>{})});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-psaludo]");if(!b||!perfil)return;
   actualizarPerfil(perfil.id,{saludo:b.dataset.psaludo})});
 
@@ -4454,7 +4469,7 @@ function hora12(h){if(!h)return "";const [H,M]=h.split(":").map(Number);return `
 function edadDe(n){if(!n)return null;const h=new Date(),d=fromKey(n);let e=h.getFullYear()-d.getFullYear();if(h.getMonth()<d.getMonth()||(h.getMonth()===d.getMonth()&&h.getDate()<d.getDate()))e--;return e}
 function diasACumple(n){if(!n)return null;const h=fromKey(key(new Date())),d=fromKey(n);let c=new Date(h.getFullYear(),d.getMonth(),d.getDate());if(c<h)c=new Date(h.getFullYear()+1,d.getMonth(),d.getDate());return Math.round((c-h)/864e5)}
 function cumpleTxt(n){if(!n)return "";const d=fromKey(n),e=edadDe(n);return `${d.getDate()} de ${MESES_L[d.getMonth()]}${e!=null&&e>=0&&e<120?` · ${e} años`:""}`}
-function ligaRegistro(evId,f){const ev=eventos.find(x=>x.id===evId);return ev&&ev.tipo==="cenaculo"?`${location.origin}/registro/sessions${f?`?e=${encodeURIComponent(evId)}&f=${f}`:""}`:`${location.origin}/registro/?e=${encodeURIComponent(evId)}${f?"&f="+f:""}`}
+function ligaRegistro(evId,f){const ev=eventos.find(x=>x.id===evId),base=`${location.origin}/registro/`;return ev&&ev.tipo==="cenaculo"?`${base}sessions${f?"/"+f:""}`:`${base}${encodeURIComponent(evId)}${f?"/"+f:""}`}
 function ligaPersonal(p,evId,f,r){return `${location.origin}/registro/?t=${p.token}&e=${encodeURIComponent(evId)}&f=${f}${r?"&r="+r:""}`}
 function evDe(id){return eventos.find(x=>x.id===id)}
 function evTitulo(id){const e=evDe(id);return e?e.titulo:"Evento borrado"}
@@ -4639,6 +4654,7 @@ function crmPaseLista(){const os=crmOcurrencias(),h=key(new Date());
     return `<div class="crmbox crmwabox"><div class="dhead"><h3>💬 Mensaje para los inscritos</h3><span class="count">${cand.length-falt.length} de ${cand.length} enviados</span></div>
     <p class="fsub" style="margin:0">El botón <b>💬 Enviar</b> de cada persona abre WhatsApp con este mensaje y su nombre; al mandarlo queda marcado «✓ Enviado».${ev.tipo==="cenaculo"&&!ev.sembradora?` Falta poner la <b>sembradora</b> en la sesión (📅 Sessions programadas → Editar).`:""}</p>
     <pre class="wamsg">${esc(msgCenaculo(ej.p,ev,f))}</pre>
+    ${ev.tipo==="cenaculo"?`<label class="chk wapdf"><input type="checkbox" data-wapdf="1" ${waPdf?"checked":""}><span><b>📎 Adjuntar la invitación en PDF</b> al mensaje. En el celular se abre el menú de compartir: elige WhatsApp y el chat, y se manda el PDF con el mensaje. En la computadora se descarga el PDF y se abre el chat con el mensaje: arrastra el PDF antes de enviar.${waPdf&&!invArchivo(ev,f)?" <i>Preparando la invitación…</i>":""}</span></label>`:""}
     <div class="rbtns">${falt.length?`<button type="button" class="btn sm" data-crmwa="${esc(falt[0].a.id)}">💬 Enviar al siguiente: ${esc(primerN(falt[0].p.nombre))} (faltan ${falt.length})</button>`:cand.length?`<span class="dlnote">✓ Ya se mandó a todos.</span>`:`<span class="dlnote">Nadie inscrito tiene teléfono de 10 dígitos.</span>`}${crmCon&&crmCon.whatsapp&&pend.length?`<button type="button" class="btn ghost sm" data-crmrecordar="${esc(crmOcc)}">Mandar por la API a ${pend.length}</button>`:""}</div></div>`})():""}
   ${(()=>{const c={};L.filter(a=>a.medio).forEach(a=>{const k=a.medio==="invitacion"?"invitacion":a.medio;c[k]=(c[k]||0)+1});const e=Object.entries(c).sort((x,y)=>y[1]-x[1]);return e.length?`<div class="crmmedios"><b>Cómo se enteraron:</b> ${e.map(([k,n])=>`<span class="cpill" style="--c:#98D5E0">${esc((MEDIOS_EV.find(m=>m[0]===k)||[,k])[1])} · ${n}</span>`).join("")}</div>`:""})()}
   <div class="crmbusca"><input class="field" id="listaBusq" type="search" placeholder="Buscar en la lista" value="${esc(listaBusq)}" autocomplete="off"></div>
@@ -4684,38 +4700,25 @@ function cumpleCSV(){const c=v=>`"${String(v??"").replace(/"/g,'""')}"`,L=crmP.f
 document.addEventListener("click",e=>{const b=e.target.closest("[data-cumpleics],[data-cumplecsv]");if(!b)return;
   if(b.dataset.cumpleics){bajarArchivo(new Blob([cumpleICS()],{type:"text/calendar;charset=utf-8"}),"cumpleanos-tiempo-de-dios.ics");toast("Se descargó el calendario: ábrelo o impórtalo en Google Calendar (Configuración → Importar).")}
   else bajarArchivo(new Blob([cumpleCSV()],{type:"text/csv;charset=utf-8"}),"cumpleanos-tiempo-de-dios.csv")});
-/* ---------- Invitación de Tiempo de Dios Sessions (PDF e imagen) ----------
-   Base: el diseño de Sessions sin textos variables (img/sessions-base.jpg, 1080×1440). Encima van «Registrar asistencia» con un QR
-   que lleva al registro de esa fecha, y la fecha, la hora y el lugar. En el PDF el botón además es una liga que se puede tocar. */
-const INV_QR="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",INV_BTN=[72,980,400,174];
+/* ---------- Invitación de Tiempo de Dios Sessions (PDF vectorial e imagen) ----------
+   El diseño y su dibujo viven en sessions-invitacion.js (se carga al usarse): textos con las fuentes de la marca,
+   logos en vector, «Registrar asistencia» con QR a la liga de registro de esa fecha, y la fecha, hora y lugar. */
 const invPrevias={};
-function cargarQR(){return window.qrcode?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement("script");s.src=INV_QR;s.onload=ok;s.onerror=()=>ko(new Error("No se pudo cargar el generador de QR. Revisa tu conexión."));document.head.appendChild(s)})}
-function cargarImagen(src){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error("No se pudo cargar el diseño de la invitación."));i.src=src})}
+function cargarInv(){return window.SESSIONS_INV?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement("script");s.src="sessions-invitacion.js";s.onload=ok;s.onerror=()=>ko(new Error("No se pudo cargar la invitación. Revisa tu conexión."));document.head.appendChild(s)})}
 function invDatos(ev,f){const d=fromKey(f);return {url:ligaRegistro(ev.id,f),fecha:`${DIAS[d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]}`,
   hora:ev.hora?hora12(ev.hora)+(ev.horaFin?" a "+hora12(ev.horaFin):""):"por confirmar",lugar:ev.lugar||"Casa de Dios · Guadalajara, Jalisco"}}
-async function invCanvas(ev,f){const D=invDatos(ev,f);
-  const [img]=await Promise.all([cargarImagen("img/sessions-base.jpg"),cargarQR(),document.fonts.load('900 48px "Archivo"'),document.fonts.load('400 26px "Archivo"'),document.fonts.load('700 26px "Archivo"')]);
-  const c=document.createElement("canvas");c.width=1080;c.height=1440;const x=c.getContext("2d");x.drawImage(img,0,0,1080,1440);
-  // Botón: texto en Night a la izquierda y QR en un cuadro blanco a la derecha
-  const [bx,by,bw,bh]=INV_BTN,qs=bh-40,qx=bx+bw-qs-20,qy=by+20,q=qrcode(0,"M");q.addData(D.url);q.make();const n=q.getModuleCount(),m=qs/(n+2);
-  x.fillStyle="#fff";x.fillRect(qx,qy,qs,qs);x.fillStyle="#1B1C1A";
-  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(qx+m*(k+1),qy+m*(r+1),m+.5,m+.5);
-  const tx=bx+28,ancho=qx-tx-16,fuente=t=>`900 ${t}px "Archivo","Arial Black",sans-serif`;let fs=48;x.font=fuente(fs);
-  while(fs>26&&Math.max(x.measureText("Registrar").width,x.measureText("asistencia").width)>ancho){fs-=2;x.font=fuente(fs)}
-  const l=fs*1.02,y0=by+bh/2-l/2+fs*.36;x.fillText("Registrar",tx,y0);x.fillText("asistencia",tx,y0+l);
-  // Datos: etiqueta normal y valor en negritas, como en el diseño
-  const cx=530,cw=1005-cx-16;[["Fecha: ",D.fecha],["Hora: ",D.hora],["Lugar: ",D.lugar]].forEach(([e,v],i)=>{let t=26;
-    const mide=()=>{x.font=`400 ${t}px "Archivo",sans-serif`;const a=x.measureText(e).width;x.font=`700 ${t}px "Archivo",sans-serif`;return [a,a+x.measureText(v).width]};
-    while(t>16&&mide()[1]>cw)t--;const [a]=mide(),y=1036+i*42;x.font=`400 ${t}px "Archivo",sans-serif`;x.fillText(e,cx,y);x.font=`700 ${t}px "Archivo",sans-serif`;x.fillText(v,cx+a,y)});
-  return {c,D}}
-async function invPDF(ev,f){const {c,D}=await invCanvas(ev,f);if(!window.jspdf)throw new Error("El generador de PDF no cargó. Recarga la página.");
-  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"pt",format:[540,720]}),k=540/1080,[bx,by,bw,bh]=INV_BTN;
-  doc.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,540,720);doc.link(bx*k,by*k,bw*k,bh*k,{url:D.url});
-  return {blob:doc.output("blob"),D}}
+async function invCanvas(ev,f,escala=1){await cargarInv();const D=invDatos(ev,f);return {c:await SESSIONS_INV.canvas(D,escala),D}}
+async function invPDF(ev,f){await cargarInv();const D=invDatos(ev,f);return {blob:await SESSIONS_INV.pdf(D,`Tiempo de Dios Sessions · ${D.fecha}`),D}}
+/* El PDF se prepara antes de tocar «Enviar», para poder compartirlo dentro del mismo gesto */
+let waPdf=true;const invArchivos={};
+function invArchivo(ev,f){const k=[ev.id,f,ev.hora,ev.horaFin,ev.lugar].join("|");
+  if(invArchivos[k]===undefined){invArchivos[k]=null;invPDF(ev,f).then(({blob})=>{invArchivos[k]=new File([blob],invNombre(f,"pdf"),{type:"application/pdf"});renderKeep()}).catch(()=>{delete invArchivos[k]})}
+  return invArchivos[k]}
+document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.wapdf){waPdf=e.target.checked;render()}});
 function invNombre(f,ext){return `Tiempo-de-Dios-Sessions-${f}.${ext}`}
 function bajarArchivo(blob,nombre){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function invPrevia(ev,f){const k=[ev.id,f,ev.hora,ev.horaFin,ev.lugar].join("|");
-  if(invPrevias[k]===undefined){invPrevias[k]="";invCanvas(ev,f).then(({c})=>{invPrevias[k]=c.toDataURL("image/jpeg",.8);renderKeep()}).catch(()=>{invPrevias[k]="error";renderKeep()})}
+  if(invPrevias[k]===undefined){invPrevias[k]="";invCanvas(ev,f,.5).then(({c})=>{invPrevias[k]=c.toDataURL("image/jpeg",.85);renderKeep()}).catch(()=>{invPrevias[k]="error";renderKeep()})}
   return invPrevias[k]}
 function invPanel(ev,f){const src=invPrevia(ev,f);
   return `<div class="crmbox invbox"><div class="invtxt"><h3>🖼️ Invitación para WhatsApp</h3>
@@ -4724,7 +4727,7 @@ function invPanel(ev,f){const src=invPrevia(ev,f);
     <div class="invprev">${src&&src!=="error"?`<img src="${src}" alt="Vista previa de la invitación">`:`<span class="dlnote">${src==="error"?"No se pudo armar la vista previa.":"Armando la invitación…"}</span>`}</div></div>`}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-invpdf],[data-invpng],[data-invcompartir]");if(!b||!crmOcc)return;
   const [evId,f]=crmOcc.split("|"),ev=evDe(evId);if(!ev)return;b.disabled=true;
-  try{if(b.dataset.invpng){const {c}=await invCanvas(ev,f);bajarArchivo(await new Promise(ok=>c.toBlob(ok,"image/jpeg",.92)),invNombre(f,"jpg"));return}
+  try{if(b.dataset.invpng){const {c}=await invCanvas(ev,f,2);bajarArchivo(await new Promise(ok=>c.toBlob(ok,"image/jpeg",.92)),invNombre(f,"jpg"));return}
     const {blob,D}=await invPDF(ev,f),archivo=new File([blob],invNombre(f,"pdf"),{type:"application/pdf"});
     if(b.dataset.invcompartir&&navigator.canShare&&navigator.canShare({files:[archivo]})){
       try{await navigator.share({files:[archivo],text:`Te invitamos a Tiempo de Dios Sessions: ${D.fecha}, ${D.hora}. Registra tu asistencia aquí: ${D.url}`})}catch(err){if(err&&err.name!=="AbortError")toast("No se pudo compartir: "+err.message)}return}
@@ -4835,7 +4838,11 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-crmv
     const {error}=await sb.from("crm_referidos").update({nombre:n.trim().slice(0,120),fijo:true}).eq("id",r.id);if(error){toast("No se pudo guardar: "+error.message);return}r.nombre=n.trim();r.fijo=true;render();toast("Nombre corregido.");return}
   if(ds.crmwa){const a=crmA.find(x=>x.id===ds.crmwa),p=a&&crmP.find(x=>x.id===a.persona),ev=a&&evDe(a.evento);if(!a||!p||!ev)return;
     const texto=msgCenaculo(p,ev,a.fecha),url=waLiga(p.telefono,texto);if(!url){toast("Esa persona no tiene un teléfono de 10 dígitos.");return}
-    window.open(url,"_blank","noopener");
+    if(waPdf&&ev.tipo==="cenaculo"){const file=invArchivo(ev,a.fecha);if(!file){toast("Preparando la invitación… vuelve a tocar en un momento.");return}
+      // share() va sin esperas antes, para no perder el gesto del usuario (Safari lo exige)
+      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text})}catch(err){if(!err||err.name!=="AbortError")toast("No se pudo compartir: "+((err&&err.message)||""));return}}
+      else{bajarArchivo(file,file.name);window.open(url,"_blank","noopener");toast("Se descargó la invitación: arrástrala al chat de WhatsApp antes de enviar el mensaje.")}}
+    else window.open(url,"_blank","noopener");
     if(!waEnviado(a)){const r=await crmIns("crm_mensajes",{persona:p.id,canal:"whatsapp",direccion:"salida",tipo:"recordatorio",texto,evento:a.evento,fecha_evento:a.fecha,clave:"wa2|"+a.id,estado:"enviado",creado_por:perfil&&perfil.id});if(r)crmAdd(crmM,r);render()}return}
   if(ds.crmcenaculo){abrirEvento(null,proximoDia(2),{tipo:"cenaculo",titulo:"Tiempo de Dios Sessions",hora:"19:00",horaFin:"21:00",area:"general",repetir:"semanal",registro:true});return}
   if(ds.crmcenedit){const [id,f]=ds.crmcenedit.split("|");abrirEvento(id,f);return}

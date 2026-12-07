@@ -97,8 +97,8 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const larga=k=>{const d=fromKey(k);return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`};
 const hora12=h=>{if(!h)return "";const [H,M]=h.split(":").map(Number);return `${(H+11)%12+1}:${String(M).padStart(2,"0")} ${H<12?"a. m.":"p. m."}`};
 const Q=new URLSearchParams(location.search),UUID=/^[0-9a-f-]{36}$/i;
-// /registro/sessions (o /registro/cenaculo) → la próxima sesión; /registro/<id> → ese evento; ?e=<id>&f=<fecha> → esa fecha
-const RUTA=((location.pathname.match(/\/registro\/([a-z0-9-]+)\/?$/i)||[])[1]||"").toLowerCase();
+// /registro/sessions → la próxima sesión; /registro/sessions/AAAA-MM-DD → esa fecha; /registro/<id>[/AAAA-MM-DD] → ese evento; las viejas (?e=&f=, /registro/cenaculo) llegan aquí con 301; /registro/<id> → ese evento; ?e=<id>&f=<fecha> → esa fecha
+const RUTA_M=location.pathname.match(/\/registro\/([a-z0-9-]+)(?:\/(\d{4}-\d{2}-\d{2}))?\/?$/i)||[],RUTA=(RUTA_M[1]||"").toLowerCase(),RUTA_F=RUTA_M[2]||"";
 const cfg=window.BITACORA_CONFIG||{};let sb=null;
 if(window.supabase&&cfg.supabaseUrl&&cfg.supabaseAnonKey)sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:false}});
 const app=$("app");
@@ -144,10 +144,10 @@ async function formulario(){
   if(error){aviso("No pudimos cargar los eventos. Intenta de nuevo en un momento.",true);return}
   const hoy=key(new Date()),hasta=key(addDays(new Date(),75));
   let evs=data||[];
-  if(["sessions","session","cenaculo","cenaculos"].includes(RUTA))evs=evs.filter(e=>e.tipo==="cenaculo");else if(RUTA)evs=evs.filter(e=>e.id===RUTA);
+  if(["sessions","session","cenaculo","cenaculos"].includes(RUTA))evs=evs.filter(e=>e.tipo==="cenaculo");else if(RUTA)evs=evs.filter(e=>String(e.id).toLowerCase()===RUTA);
   const ops=evs.flatMap(e=>A.ocurrencias(e,hoy,hasta).map(o=>({ev:e,fecha:o.ini}))).filter(o=>o.fecha>=hoy).sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.ev.hora||"").localeCompare(b.ev.hora||"")).slice(0,8);
   if(!ops.length){titulo("Regístrate a un <em>evento</em>","");aviso("Por ahora no hay eventos con registro abierto. Vuelve pronto.");return}
-  const qe=Q.get("e"),qf=Q.get("f");let sel=ops.find(o=>o.ev.id===qe&&o.fecha===qf)||ops.find(o=>o.ev.id===qe)||ops[0];
+  const qe=Q.get("e"),qf=Q.get("f")||RUTA_F;let sel=ops.find(o=>(!qe||o.ev.id===qe)&&o.fecha===qf)||ops.find(o=>o.ev.id===qe)||ops[0];
   const soloCen=ops.every(o=>o.ev.tipo==="cenaculo");
   titulo(soloCen?"Tiempo de Dios <em>Sessions.</em>":"Regístrate a un <em>evento</em>",soloCen?"Una noche de oración, música y misión. Aparta tu lugar en un minuto; te mandaremos un recordatorio unos días antes.":"Aparta tu lugar en un minuto. Te mandaremos un recordatorio unos días antes.");
   const g=guardado();

@@ -8,6 +8,7 @@
 //                      «invitar» (a quien acepta correos y no se ha registrado; máx. una invitación cada 6 días),
 //                   2) recordatorio por WhatsApp 2 días antes a quien se registró (si WhatsApp está conectado),
 //                   3) resumen para el equipo de Operativo: seguimientos de hoy y vencidos, cumpleaños,
+//                      3b) por cada cumpleañero, correo urgente a Operativo, la PM y el desarrollador con botón para felicitar por WhatsApp,
 //                   4) los lunes, a Finanzas: donaciones comprometidas que no han llegado.
 //   · boletin     → {id, prueba?} manda un newsletter por tandas de 40 (la app la llama hasta terminar).
 //   · prueba      → manda a tu correo un ejemplo de invitación.
@@ -180,12 +181,13 @@ Deno.serve(async (req) => {
     host: env("SMTP_HOST", "smtp.hostinger.com"), port: Number(env("SMTP_PORT", "465")), secure: Number(env("SMTP_PORT", "465")) === 465,
     auth: { user: smtpUser, pass: smtpPass } }) : null;
   let logo: Uint8Array | null = null;
-  async function enviar(para: string, asunto: string, html: string, token?: string) {
+  async function enviar(para: string, asunto: string, html: string, token?: string, urgente = false) {
     if (!smtp) throw new Error("Faltan los secretos SMTP_USER y SMTP_PASS.");
     if (!logo) { try { logo = new Uint8Array(await (await fetch(LOGO_URL)).arrayBuffer()); } catch { logo = new Uint8Array(); } }
     const baja = token ? `${APP}/registro/?baja=${token}` : "";
-    await smtp.sendMail({ from: `"${REMITENTE}" <${smtpUser}>`, to: para, subject: asunto, html,
-      headers: baja ? { "List-Unsubscribe": `<${baja}>` } : undefined,
+    // priority "high" pone X-Priority: 1 e Importance: High
+    await smtp.sendMail({ from: `"${REMITENTE}" <${smtpUser}>`, to: para, subject: asunto, html, priority: urgente ? "high" : undefined,
+      headers: { ...(baja ? { "List-Unsubscribe": `<${baja}>` } : {}), ...(urgente ? { Priority: "urgent" } : {}) },
       attachments: logo && logo.length ? [{ filename: "logo.png", content: logo, cid: LOGO_CID }] : [] });
   }
   // Reserva el envío (clave única); si ya existe, no se manda de nuevo
@@ -442,8 +444,10 @@ Deno.serve(async (req) => {
     const [{ data: perfiles }, { data: usuarios }] = await Promise.all([
       admin.from("perfiles").select("id,nombre,rol,area,areas,finanzas"), admin.auth.admin.listUsers({ perPage: 1000 })]);
     const correos = new Map((usuarios?.users || []).map((u) => [u.id, u.email || ""]));
-    const md = hoy.slice(5);
-    const cumple = P.filter((p) => p.nacimiento && String(p.nacimiento).slice(5) === md);
+    const md = hoy.slice(5), anio = Number(hoy.slice(0, 4));
+    // Los nacidos el 29 de febrero se felicitan el 28 cuando el año no es bisiesto
+    const bisiesto = (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
+    const cumple = P.filter((p) => { const n = String(p.nacimiento || "").slice(5); return n === md || (n === "02-29" && md === "02-28" && !bisiesto); });
     const abiertos = (p: any) => !["no_interesado"].includes(p.estado);
     const equipo = (perfiles || []).filter((x) => x.area === "operativo" || (x.areas || []).includes("operativo"));
     const fila = (p: any, extra: string) => `<tr><td style="padding:9px 0;border-bottom:1px solid #EEF2F2"><b>${esc(p.nombre)}</b><div style="font-size:13px;color:#5E6766">${extra}</div></td></tr>`;
@@ -464,6 +468,30 @@ Deno.serve(async (req) => {
           plantilla({ tipo: "Operativo", titulo: "Personas: lo de hoy", cuerpo, boton: "Abrir Personas", liga: `${APP}/#operativo` }));
       } catch (e) { errores.push(`${email}: ${(e as Error).message}`); await admin.from("avisos_enviados").delete().match({ dia: hoy, destino: email, tipo: "crm" }); }
     }
+    // 3b) Cumpleaños: un correo urgente por cumpleañero a Operativo, la PM y el desarrollador, con botón para felicitar por WhatsApp
+    const avisar = (perfiles || []).filter((x) => x.area === "operativo" || (x.areas || []).includes("operativo") || x.rol === "pm" || x.rol === "desarrollador");
+    const destinos = [...new Set(avisar.map((x) => correos.get(x.id)).filter(Boolean))] as string[];
+    let cumpleEnviados = 0;
+    for (const p of cumple) {
+      const nac = Number(String(p.nacimiento).slice(0, 4)), edad = nac >= 1900 && nac < anio ? anio - nac : 0;
+      const tel = String(p.telefono || "").replace(/\D/g, "").slice(-10);
+      const n = primerNombre(p.nombre);
+      // Mismo texto y formato de liga que msgCumple() y waLiga() en la app
+      const liga = tel.length === 10 ? `https://wa.me/52${tel}?text=${encodeURIComponent(`¡Feliz cumpleaños, ${n}! 🎂🤍\n\nQue Dios te bendiga mucho en este nuevo año de vida.\n\nCon cariño, Tiempo de Dios.`)}` : "";
+      const cuerpo = `<p style="margin:0 0 14px;font-size:18px"><b>Hoy cumple años ${esc(p.nombre)}</b>${edad ? ` (${edad} años)` : ""}. 🎂</p>
+<p style="margin:0 0 14px">Es importante felicitarle hoy: es una persona de nuestra comunidad y este detalle la hace sentir tomada en cuenta.</p>
+<p style="margin:0 0 6px">📞 ${tel.length === 10 ? esc(p.telefono) : "No tiene un teléfono de 10 dígitos registrado: felicítale por otro medio."}${p.correo ? `<br>✉️ ${esc(p.correo)}` : ""}</p>
+<p style="margin:14px 0 0;font-size:14px"><a href="${APP}/#operativo" style="color:#5E6766">Ver a ${esc(n)} en la Bitácora (Operativo → Personas)</a></p>`;
+      const html = plantilla({ tipo: "Cumpleaños", titulo: `🎂 Hoy cumple años ${p.nombre}`, previa: `Felicita a ${n} por WhatsApp.`, cuerpo,
+        boton: liga ? "💬 Felicitar por WhatsApp" : undefined, liga: liga || undefined });
+      for (const email of destinos) {
+        const { error } = await admin.from("avisos_enviados").insert({ dia: hoy, destino: email, tipo: `cumple|${p.id}` });
+        if (error) continue;  // ya se mandó hoy (el cron corrió dos veces)
+        try { await enviar(email, `🎂 Hoy cumple años ${p.nombre}`, html, undefined, true); cumpleEnviados++; }
+        catch (e) { errores.push(`${email}: ${(e as Error).message}`); await admin.from("avisos_enviados").delete().match({ dia: hoy, destino: email, tipo: `cumple|${p.id}` }); }
+      }
+    }
+    res.cumpleanos = cumpleEnviados;
     // 4) Lunes: donaciones comprometidas que no han llegado → Finanzas
     if (deKey(hoy).getUTCDay() === 1) {
       const { data: dons } = await admin.from("crm_donaciones").select("persona,monto,fecha,destino").eq("estado", "comprometida").lt("fecha", hoy);
