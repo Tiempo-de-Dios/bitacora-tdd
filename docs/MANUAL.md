@@ -105,8 +105,7 @@ docs/ESTRATEGIA-CORREO.md  Estrategia de correo y WhatsApp para la comunidad (pl
   - **`index.html`:**
     - entrada en `AREAS` (nombre, color, tipos de logro);
     - ícono en `AREA_ICON`;
-    - variables de color `--x`, `--x-ink` y `--x-soft` en los tres temas: día, noche y retro;
-    - `body[data-area="x"]`;
+    - color de dato `--x` en `tdd.css` y, si hace falta, `--x-ink` y `--x-soft` en el `:root` de `index.html` (solo para etiquetas, calendario y gráficas);
     - enlace en el menú `.areanav`;
     - `areaView`.
 
@@ -190,7 +189,16 @@ docs/ESTRATEGIA-CORREO.md  Estrategia de correo y WhatsApp para la comunidad (pl
   - `puede_finanzas()`;
   - **doble aprobación:** un gasto necesita 2 aprobaciones distintas para pasar a «aprobada» (no puede aprobar quien lo pidió ni repetir; `data.aprobaciones[]`; rechazo gana de inmediato y limpia las aprobaciones).
 - **Entradas de Formación:** formulario público. Las preguntas viven en `campos-entrada.js`.
-- **Temas:** Día, Noche, Retro y Auto. **Retro solo cambia la paleta** (neón sobre morado). Cualquier color nuevo se define en los tres temas.
+- **Línea visual (desde el 2026-12-07):** la misma de tiempodedios.mx, adaptada a herramienta diaria. **Un solo tema**: ya no hay Día, Noche, Retro ni Auto (al cargar se borra `bitacora-tema` del navegador).
+  - **`app/tdd.css`** (lo cargan la app y los formularios públicos): tokens (`--night`, `--flame`, `--crema`, `--ease`, `--m`), superficies `.noche` y `.crema` con `--tenue` y `--linea`, tipografía (`.eyebrow`, `.titulo`, `.subtitulo`, `.kpinum`, `.etiqueta`), botones en pastilla (`.btn`, `.btn.ghost`, `.btn.night`, `.btn.sm`, `.ibtn`), campos (`.field`), etiquetas de dato (`.pill`) y movimiento (`.entra`, `tdd-sube`, `tdd-desliza`, `prefers-reduced-motion`).
+  - **Flame es el único acento** (botón principal, eyebrow, foco, selección, pestaña activa). Los colores de cada área quedan solo para datos; ya no pintan la banda, los botones ni las pestañas. Se quitó la paleta por persona (`pintarPaleta`, `--mia`).
+  - **Superficies:** menú lateral, banda, ventanas, avisos y la fila de cifras en Night (regla `.noche,.side,.band,.cropcard,.acctmenu,.toast,.cierrecard,.auth` que vuelve claras las variables `--bg`, `--fg`, `--muted`, `--line`); el área de trabajo en crema. Líneas de 1 px; sombra solo en ventanas, menús y avisos.
+  - **Banda:** dos columnas (eyebrow + título condensado en MAYÚSCULAS a la izquierda; descripción y acciones a la derecha con línea a la izquierda) y pestañas en MAYÚSCULAS con línea Flame.
+  - **Celular:** el menú se abre a pantalla completa en Night con enlaces grandes que entran escalonados. Ya no se bloquea el zoom (los campos van a 16 px para que iOS no acerque al escribir).
+  - **Movimiento:** cada vista sube con fade solo la primera vez que se abre (`entradaVista`); las cifras cuentan de 0 a su valor la primera vez (`animarCifras`, `data-kpi`).
+  - **Dashboard:** lecturas del día en crema con línea Flame; fila de cifras en Night (`cifrasDash`: tus pendientes, lanzamientos del mes, eventos en 7 días); hoy marcado con círculo Flame.
+  - **Fotos de perfil** en blanco y negro (`grayscale(1) contrast(1.08)`); las portadas de lanzamientos no.
+  - **Formularios públicos:** hero solo de texto en Night a pantalla completa con botón «Empezar» y el formulario en crema que sube con fade al hacer scroll. Hecho en `/registro/`; faltan `/cancion/`, `/agenda/` y `/entrada/`.
 
 ## 9 bis. Trivia del día y Sugerencias
 
@@ -333,6 +341,8 @@ Discografía pública de tiempodedios.mx. La web llama una sola función de lect
 
 Formato: fecha · qué cambió · dónde.
 
+- **2026-12-07**
+  - **Rediseño, etapa 1** (línea visual de tiempodedios.mx): tokens y componentes base en `app/tdd.css`; se quitaron los temas Día/Noche/Retro/Auto y su lógica, y la paleta por persona; menú lateral y banda en Night, área de trabajo en crema, Flame como único acento; menú a pantalla completa en celular; inicio de sesión, ventanas y avisos en Night; Dashboard con fila de cifras; entrada de vistas y conteo de cifras; sin bloqueo de zoom; `/registro/` con hero de texto y formulario en crema (`tdd.css`, `index.html`, `registro/index.html`). Ver §9 «Línea visual».
 - **2026-12-03**
   - **Lanzamientos para la web** (migración 034): tabla `lanzamientos_web` con RLS, función pública `lanzamientos_web()` (`security definer`, solo lectura para `anon`), bucket público `lanzamientos` para portadas. UI en Marketing → Lanzamientos → «En la web» con formulario inline, portada recortada a 1 000 px, publicar/despublicar. Botón «🌐 Publicar en la web» en el detalle de canciones con fecha de lanzamiento. 12 lanzamientos de semilla (`index.html`, `migraciones.js`, `supabase/migraciones/034_lanzamientos_web.sql`). Realtime habilitado en migración 035.
   - **Correcciones lanzamientos web**: portada se inserta en el DOM sin re-render (evita perder archivo y campos como Spotify), botón «Publicar en la web» limpia `cancionSel` y hace scroll al formulario, `guardarLanzWeb` actualiza `lanzWeb` localmente tras insertar/editar para que el registro aparezca de inmediato.

@@ -1,0 +1,71 @@
+/* Tiempo de Dios · línea visual compartida de la Bitácora y sus formularios públicos.
+   Un solo tema: superficies Night y crema, Flame como único acento.
+   Los colores del manual (baby, sea, sol, lav, rosa, turq) son solo para datos: estados, ministerios, calendario. */
+:root{
+  --night:#1B1C1A; --flame:#FF3D1A; --crema:#FEF9ED;
+  --baby:#98D5E0; --sea:#457A7F; --sol:#F2B33D; --lav:#7E5BD0; --rosa:#D9558E; --turq:#2ABFBF;
+  --tenue:rgba(27,28,26,.64); --linea:rgba(27,28,26,.16);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --m:clamp(16px,3vw,40px);
+  --aire:clamp(40px,6vw,96px);
+  --display:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --body:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+.noche{background:var(--night);color:#fff;--tenue:rgba(255,255,255,.68);--linea:rgba(255,255,255,.18)}
+.crema{background:var(--crema);color:var(--night);--tenue:rgba(27,28,26,.64);--linea:rgba(27,28,26,.16)}
+
+html{background:var(--crema);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--crema);color:var(--night);font-family:var(--body);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+::selection{background:var(--flame);color:#fff}
+:focus-visible{outline:2px solid var(--flame);outline-offset:4px}
+
+/* Tipografía */
+.eyebrow{display:inline-flex;align-items:center;gap:12px;margin:0;font:600 12px/1.2 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--flame)}
+.eyebrow::before{content:"";width:32px;height:2px;background:currentColor;flex:none}
+.titulo{margin:0;font-family:var(--display);font-weight:900;font-stretch:62%;text-transform:uppercase;font-size:clamp(36px,4.4vw,72px);line-height:.92;letter-spacing:-.005em;text-wrap:balance}
+.subtitulo{margin:0;font-family:var(--display);font-weight:800;font-stretch:75%;text-transform:uppercase;font-size:clamp(22px,2vw,32px);line-height:1}
+.titulo em,.subtitulo em{font-style:normal;color:var(--flame)}
+.kpinum{font-family:var(--display);font-weight:900;font-stretch:62%;font-size:clamp(40px,5vw,96px);line-height:.85;font-variant-numeric:tabular-nums}
+.dato{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.etiqueta{font:500 11px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--tenue)}
+
+/* Botones en pastilla: principal (Flame), línea (.ghost) y Night (.night); .sm es el compacto */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--flame);color:#fff;box-shadow:inset 0 0 0 1px var(--flame);font-family:var(--body);font-weight:600;font-size:15px;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;transition:background-color .25s var(--ease),color .25s var(--ease),box-shadow .25s var(--ease)}
+.btn:hover:not(:disabled){background:transparent;color:var(--flame)}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1px currentColor}
+.btn.ghost:hover:not(:disabled){background:var(--night);color:var(--crema);box-shadow:inset 0 0 0 1px var(--night)}
+.noche .btn.ghost:hover:not(:disabled){background:#fff;color:var(--night);box-shadow:inset 0 0 0 1px #fff}
+.btn.night{background:var(--night);color:#fff;box-shadow:inset 0 0 0 1px var(--night)}
+.btn.night:hover:not(:disabled){background:var(--flame);color:#fff;box-shadow:inset 0 0 0 1px var(--flame)}
+.btn.sm{height:40px;padding:0 18px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn .flecha{display:inline-block;transition:transform .25s var(--ease)}
+.btn:hover:not(:disabled) .flecha{transform:translateX(5px)}
+.ibtn{width:40px;height:40px;flex:none;display:inline-grid;place-items:center;padding:0;border-radius:50%;border:0;background:transparent;color:inherit;box-shadow:inset 0 0 0 1px var(--linea);cursor:pointer;transition:background-color .25s var(--ease),box-shadow .25s var(--ease)}
+.ibtn:hover:not(:disabled){box-shadow:inset 0 0 0 1px currentColor}
+
+/* Enlace de texto: el subrayado crece desde la izquierda */
+.enlace{color:inherit;text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size .3s var(--ease)}
+.enlace:hover{background-size:100% 1px}
+
+/* Campos */
+.field{width:100%;min-width:0;height:48px;padding:0 14px;border:1px solid var(--linea);border-radius:12px;background:transparent;color:inherit;font:400 15px/1.4 var(--body);letter-spacing:normal;text-transform:none;transition:border-color .2s var(--ease)}
+.field:focus{outline:none;border-color:var(--flame)}
+textarea.field{height:auto;min-height:96px;padding:12px 14px;resize:vertical;line-height:1.5}
+.field[aria-invalid="true"]{border-color:var(--rosa)}
+
+/* Etiqueta de estado o de ministerio: --c es el color del dato */
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;background:color-mix(in srgb,var(--c,var(--night)) 15%,transparent);color:inherit;font:500 11px/1 var(--mono);white-space:nowrap}
+
+/* Movimiento: una sola curva. Entrada solo la primera vez que carga cada vista */
+@keyframes tdd-sube{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes tdd-desliza{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes tdd-crece{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.entra>*{animation:tdd-sube .6s var(--ease) both}
+.entra>:nth-child(2){animation-delay:.06s}.entra>:nth-child(3){animation-delay:.12s}.entra>:nth-child(4){animation-delay:.18s}
+.entra>:nth-child(5){animation-delay:.24s}.entra>:nth-child(6){animation-delay:.3s}.entra>:nth-child(n+7){animation-delay:.36s}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
