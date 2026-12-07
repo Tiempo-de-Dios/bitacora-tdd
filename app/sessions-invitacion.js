@@ -104,7 +104,7 @@ async function enPDF(D,titulo){if(!window.jspdf)throw new Error("El generador de
   const [b64]=await Promise.all([Promise.all(Object.keys(FUENTES).map(ttfBase64)),fuentesListas(),cargarJS(QR_JS,()=>window.qrcode)]);
   const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"pt",format:[540,720],compress:true}),K=.5;
   Object.keys(FUENTES).forEach((f,i)=>{doc.addFileToVFS(f+".ttf",b64[i]);doc.addFont(f+".ttf",f,"normal")});
-  doc.setProperties({title:titulo||"Tiempo de Dios Sessions",author:"Tiempo de Dios",creator:"Bitácora Tiempo de Dios"});
+  doc.setProperties({title:titulo||"Tiempo de Dios",author:"Tiempo de Dios",creator:"Bitácora Tiempo de Dios"});
   const medidor=document.createElement("canvas").getContext("2d"),hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
   diseno(medidor,D).forEach(o=>{
     if(o.k==="rect"){doc.setFillColor(...hex(o.c));doc.rect(o.x*K,o.y*K,o.w*K,o.h*K,"F")}

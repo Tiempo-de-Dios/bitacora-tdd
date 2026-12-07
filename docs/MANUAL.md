@@ -347,7 +347,7 @@ Discografía pública de tiempodedios.mx. La web llama una sola función de lect
 Formato: fecha · qué cambió · dónde.
 
 - **2026-12-07**
-  - **Invitación sin «Sessions.»:** el diseño ya no lleva esa palabra; «Tiempo de Dios» queda centrado en el espacio del título. Los nombres de archivo y la liga siguen igual (`sessions-invitacion.js`).
+  - **Invitación sin «Sessions»:** el diseño ya no lleva esa palabra («Tiempo de Dios» queda centrado en el espacio del título), y tampoco el nombre del archivo (`Tiempo-de-Dios-AAAA-MM-DD.pdf`/`.jpg`), el título del PDF, el texto al compartir ni el mensaje de WhatsApp para los inscritos («Te esperamos en Tiempo de Dios»). La liga de registro sigue siendo `/registro/sessions/…` (`sessions-invitacion.js`, `index.html`).
   - **Invitación en vectores:** el PDF ya no es una imagen: textos con fuentes incrustadas y logos en vector (`app/sessions-invitacion.js`); se quitó `app/img/sessions-base.jpg`. El JPG sale a 2160×2880.
   - **PDF y mensaje juntos por WhatsApp:** casilla «📎 Adjuntar la invitación en PDF» en el mensaje para los inscritos (`index.html`).
   - **Liga limpia del registro:** `/registro/sessions/AAAA-MM-DD` y `/registro/<id>/AAAA-MM-DD`. Las viejas (`/registro/sessions?e=&f=`, `/registro/?e=&f=`, `/registro/cenaculo…`) pasan con **301**; las ligas personales (`?t=`) y la baja no se tocan (`.htaccess`, `registro/index.html`, `ligaRegistro`).

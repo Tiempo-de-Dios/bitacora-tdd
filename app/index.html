@@ -4708,14 +4708,14 @@ function cargarInv(){return window.SESSIONS_INV?Promise.resolve():new Promise((o
 function invDatos(ev,f){const d=fromKey(f);return {url:ligaRegistro(ev.id,f),fecha:`${DIAS[d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]}`,
   hora:ev.hora?hora12(ev.hora)+(ev.horaFin?" a "+hora12(ev.horaFin):""):"por confirmar",lugar:ev.lugar||"Casa de Dios · Guadalajara, Jalisco"}}
 async function invCanvas(ev,f,escala=1){await cargarInv();const D=invDatos(ev,f);return {c:await SESSIONS_INV.canvas(D,escala),D}}
-async function invPDF(ev,f){await cargarInv();const D=invDatos(ev,f);return {blob:await SESSIONS_INV.pdf(D,`Tiempo de Dios Sessions · ${D.fecha}`),D}}
+async function invPDF(ev,f){await cargarInv();const D=invDatos(ev,f);return {blob:await SESSIONS_INV.pdf(D,`Tiempo de Dios · ${D.fecha}`),D}}
 /* El PDF se prepara antes de tocar «Enviar», para poder compartirlo dentro del mismo gesto */
 let waPdf=true;const invArchivos={};
 function invArchivo(ev,f){const k=[ev.id,f,ev.hora,ev.horaFin,ev.lugar].join("|");
   if(invArchivos[k]===undefined){invArchivos[k]=null;invPDF(ev,f).then(({blob})=>{invArchivos[k]=new File([blob],invNombre(f,"pdf"),{type:"application/pdf"});renderKeep()}).catch(()=>{delete invArchivos[k]})}
   return invArchivos[k]}
 document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.wapdf){waPdf=e.target.checked;render()}});
-function invNombre(f,ext){return `Tiempo-de-Dios-Sessions-${f}.${ext}`}
+function invNombre(f,ext){return `Tiempo-de-Dios-${f}.${ext}`}
 function bajarArchivo(blob,nombre){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function invPrevia(ev,f){const k=[ev.id,f,ev.hora,ev.horaFin,ev.lugar].join("|");
   if(invPrevias[k]===undefined){invPrevias[k]="";invCanvas(ev,f,.5).then(({c})=>{invPrevias[k]=c.toDataURL("image/jpeg",.85);renderKeep()}).catch(()=>{invPrevias[k]="error";renderKeep()})}
@@ -4730,14 +4730,14 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-invp
   try{if(b.dataset.invpng){const {c}=await invCanvas(ev,f,2);bajarArchivo(await new Promise(ok=>c.toBlob(ok,"image/jpeg",.92)),invNombre(f,"jpg"));return}
     const {blob,D}=await invPDF(ev,f),archivo=new File([blob],invNombre(f,"pdf"),{type:"application/pdf"});
     if(b.dataset.invcompartir&&navigator.canShare&&navigator.canShare({files:[archivo]})){
-      try{await navigator.share({files:[archivo],text:`Te invitamos a Tiempo de Dios Sessions: ${D.fecha}, ${D.hora}. Registra tu asistencia aquí: ${D.url}`})}catch(err){if(err&&err.name!=="AbortError")toast("No se pudo compartir: "+err.message)}return}
+      try{await navigator.share({files:[archivo],text:`Te invitamos a Tiempo de Dios: ${D.fecha}, ${D.hora}. Registra tu asistencia aquí: ${D.url}`})}catch(err){if(err&&err.name!=="AbortError")toast("No se pudo compartir: "+err.message)}return}
     bajarArchivo(blob,archivo.name);if(b.dataset.invcompartir)toast("Este navegador no comparte archivos: se descargó el PDF para adjuntarlo en WhatsApp.")}
   catch(err){toast(err.message||"No se pudo crear la invitación.")}finally{b.disabled=false}});
 /* Mensaje de WhatsApp para quien se inscribió (el mismo que usa la plantilla de la API) */
 function cuandoMsg(ev,f){const d=fromKey(f),dias=Math.round((d-fromKey(key(new Date())))/864e5);
   const pre=dias===0?"Hoy, ":dias===1?"Mañana, ":dias>1&&dias<7?"Este ":"El ";return `${pre}${DIAS[d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]}${ev.hora?" a las "+hora12(ev.hora):""}`}
 function msgCenaculo(p,ev,f){const cen=ev.tipo==="cenaculo";
-  return `¡Hola, ${primerN(p.nombre)}! 🤍\n\nTe esperamos en ${cen?"Tiempo de Dios Sessions":(ev.titulo||"nuestro evento")}\n\n${cuandoMsg(ev,f)}\n\n${ev.sembradora?`Sembradora: ${ev.sembradora}\n`:""}${ev.lugar?`📍 ${ev.lugar}\n`:""}${ev.sembradora||ev.lugar?"\n":""}¿Nos confirmas si vienes?`}
+  return `¡Hola, ${primerN(p.nombre)}! 🤍\n\nTe esperamos en ${cen?"Tiempo de Dios":(ev.titulo||"nuestro evento")}\n\n${cuandoMsg(ev,f)}\n\n${ev.sembradora?`Sembradora: ${ev.sembradora}\n`:""}${ev.lugar?`📍 ${ev.lugar}\n`:""}${ev.sembradora||ev.lugar?"\n":""}¿Nos confirmas si vienes?`}
 function waEnviado(a){return crmM.some(m=>m.clave==="wa2|"+a.id)}
 function paseFila(a,p,ev,f,fut){const st=a.estado,wa=fut&&["registrado","invitado","confirmo"].includes(st)&&telDig(p.telefono).length===10,env=wa&&waEnviado(a);
   return `<li class="pfila" data-nombre="${esc(normTxt(p.nombre))}"><button type="button" class="pn" data-crmabrir="${esc(p.id)}"><b>${esc(p.nombre)}${a.origen==="puerta"?' <span class="pnew" title="Se dio de alta en la puerta">nuevo</span>':""}${p.donador?" 💛":""}</b><small>${esc(p.telefono||p.correo||"")}${a.medio?` · ${a.medio==="invitacion"?"":"vía "}${esc(medioTxt(a))}`:""}</small></button>${asisPill(st)}
