@@ -4,7 +4,7 @@
 //
 // Acciones (POST JSON {accion}):
 //   · diario      → la llama pg_cron cada día a las 9:00 de México. No repite envíos (crm_mensajes.clave):
-//                   1) invitación por correo 15 y 7 días antes de cada fecha de un cenáculo o evento con
+//                   1) invitación por correo 15 y 7 días antes de cada fecha de Tiempo de Dios Sessions (tipo cenaculo) o evento con
 //                      «invitar» (a quien acepta correos y no se ha registrado; máx. una invitación cada 6 días),
 //                   2) recordatorio por WhatsApp 2 días antes a quien se registró (si WhatsApp está conectado),
 //                   3) resumen para el equipo de Operativo: seguimientos de hoy y vencidos, cumpleaños,
@@ -106,7 +106,7 @@ function invitacion(p: any, ev: Ev, f: string, dias: number) {
   const cuando = `${larga(f)}${d.hora ? ` a las ${hora12(d.hora)}` : ""}`;
   return {
     asunto: dias <= 7 ? `${n ? n + ", t" : "T"}e esperamos el ${larga(f)}: ${d.titulo}` : `${d.titulo}: aparta el ${larga(f)}`,
-    html: plantilla({ tipo: d.tipo === "cenaculo" ? "Cenáculo" : "Invitación", titulo: d.titulo || "Te invitamos", previa: `${cuando}${d.lugar ? " · " + d.lugar : ""}. Regístrate con un clic.`, token: p.token,
+    html: plantilla({ tipo: d.tipo === "cenaculo" ? "Tiempo de Dios Sessions" : "Invitación", titulo: d.titulo || "Te invitamos", previa: `${cuando}${d.lugar ? " · " + d.lugar : ""}. Regístrate con un clic.`, token: p.token,
       cuerpo: `<p style="margin:0 0 14px">Hola${n ? ", " + esc(n) : ""}:</p>
 <p style="margin:0 0 14px">${dias <= 7 ? "Ya casi es el" : "Queremos invitarte al"} <b>${esc(d.titulo)}</b>, el <b>${esc(cuando)}</b>${d.lugar ? ` en <b>${esc(d.lugar)}</b>` : ""}.</p>
 ${d.invitacion ? textoAHtml(d.invitacion, n) : `<p style="margin:0 0 14px">Será un tiempo para encontrarnos con Dios y en comunidad. Nos daría mucho gusto verte.</p>`}
@@ -361,7 +361,7 @@ Deno.serve(async (req) => {
   if (accion === "prueba") {
     const yo = await quien(); if (!yo) return json({ error: "Sin permiso." }, 403);
     const hoy = hoyMx();
-    const ev = evs.find((e) => [...Array(60)].some((_, i) => ocurre(e.data, sumar(hoy, i)))) || { id: "ejemplo", data: { titulo: "Cenáculo", tipo: "cenaculo", hora: "19:00", lugar: "" } };
+    const ev = evs.find((e) => [...Array(60)].some((_, i) => ocurre(e.data, sumar(hoy, i)))) || { id: "ejemplo", data: { titulo: "Tiempo de Dios Sessions", tipo: "cenaculo", hora: "19:00", lugar: "" } };
     const f = [...Array(60)].map((_, i) => sumar(hoy, i)).find((k) => ocurre(ev.data, k)) || sumar(hoy, 7);
     const ej = { nombre: yo.nombre, token: "00000000-0000-0000-0000-000000000000" };
     try {

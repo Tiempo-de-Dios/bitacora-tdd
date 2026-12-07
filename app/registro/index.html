@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/tdd.css">
 <script>document.documentElement.classList.add("js")</script>
 <style>
-/* Registro público a cenáculos y eventos (/registro, /registro/cenaculo, /registro/<id del evento>).
+/* Registro público a Tiempo de Dios Sessions y eventos (/registro, /registro/sessions o /registro/cenaculo, /registro/<id del evento>).
    También: liga personal de correos y WhatsApp (?t=<token>&e=&f=[&r=si|no]) y baja de correos (?baja=<token>).
    Línea visual de Tiempo de Dios (tdd.css): hero de texto en Night a pantalla completa y el formulario en crema. */
 *{box-sizing:border-box}
@@ -80,9 +80,9 @@ html{scroll-behavior:smooth}
 <body>
 <header class="band noche">
   <div class="wrap">
-    <p class="eyebrow">Tiempo de Dios</p>
-    <h1 id="h1">Regístrate al <em>cenáculo</em></h1>
-    <p class="lead" id="lead">Aparta tu lugar en un minuto. Te mandaremos un recordatorio unos días antes.</p>
+    <p class="eyebrow" id="ceja">Registra tu asistencia</p>
+    <h1 id="h1">Tiempo de Dios <em>Sessions.</em></h1>
+    <p class="lead" id="lead">Una noche de oración, música y misión. Aparta tu lugar en un minuto; te mandaremos un recordatorio unos días antes.</p>
     <a class="btn band-ir" href="#app">Empezar <span class="flecha" aria-hidden="true">↓</span></a>
   </div>
 </header>
@@ -97,7 +97,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const larga=k=>{const d=fromKey(k);return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`};
 const hora12=h=>{if(!h)return "";const [H,M]=h.split(":").map(Number);return `${(H+11)%12+1}:${String(M).padStart(2,"0")} ${H<12?"a. m.":"p. m."}`};
 const Q=new URLSearchParams(location.search),UUID=/^[0-9a-f-]{36}$/i;
-// /registro/cenaculo → el próximo cenáculo; /registro/<id> → ese evento; ?e=<id>&f=<fecha> → esa fecha
+// /registro/sessions (o /registro/cenaculo) → la próxima sesión; /registro/<id> → ese evento; ?e=<id>&f=<fecha> → esa fecha
 const RUTA=((location.pathname.match(/\/registro\/([a-z0-9-]+)\/?$/i)||[])[1]||"").toLowerCase();
 const cfg=window.BITACORA_CONFIG||{};let sb=null;
 if(window.supabase&&cfg.supabaseUrl&&cfg.supabaseAnonKey)sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{persistSession:false}});
@@ -106,7 +106,7 @@ const aviso=(t,err)=>{app.innerHTML=`<div class="notice${err?" err":""}">${t}</d
 const errTxt=e=>String((e&&e.message)||e||"").replace(/^.*?:\s*(?=[A-ZÁÉÍÓÚÑ¿])/,"")||"Algo falló. Intenta de nuevo.";
 function titulo(h,l){$("h1").innerHTML=h;if(l!==undefined)$("lead").textContent=l}
 /* Liga personal, baja y confirmación: hero corto para que la acción quede a la vista */
-function corto(){document.querySelector(".band").classList.add("corto")}
+function corto(){document.querySelector(".band").classList.add("corto");$("ceja").textContent="Tiempo de Dios"}
 /* El formulario sube con fade la primera vez que entra a la pantalla */
 (function(){const m=document.querySelector("main"),ver=()=>m.classList.add("visto");
   if(!("IntersectionObserver" in window))return ver();
@@ -144,15 +144,15 @@ async function formulario(){
   if(error){aviso("No pudimos cargar los eventos. Intenta de nuevo en un momento.",true);return}
   const hoy=key(new Date()),hasta=key(addDays(new Date(),75));
   let evs=data||[];
-  if(RUTA==="cenaculo"||RUTA==="cenaculos")evs=evs.filter(e=>e.tipo==="cenaculo");else if(RUTA)evs=evs.filter(e=>e.id===RUTA);
+  if(["sessions","session","cenaculo","cenaculos"].includes(RUTA))evs=evs.filter(e=>e.tipo==="cenaculo");else if(RUTA)evs=evs.filter(e=>e.id===RUTA);
   const ops=evs.flatMap(e=>A.ocurrencias(e,hoy,hasta).map(o=>({ev:e,fecha:o.ini}))).filter(o=>o.fecha>=hoy).sort((a,b)=>a.fecha.localeCompare(b.fecha)||(a.ev.hora||"").localeCompare(b.ev.hora||"")).slice(0,8);
   if(!ops.length){titulo("Regístrate a un <em>evento</em>","");aviso("Por ahora no hay eventos con registro abierto. Vuelve pronto.");return}
   const qe=Q.get("e"),qf=Q.get("f");let sel=ops.find(o=>o.ev.id===qe&&o.fecha===qf)||ops.find(o=>o.ev.id===qe)||ops[0];
   const soloCen=ops.every(o=>o.ev.tipo==="cenaculo");
-  titulo(soloCen?"Regístrate al <em>cenáculo</em>":"Regístrate a un <em>evento</em>","Aparta tu lugar en un minuto. Te mandaremos un recordatorio unos días antes.");
+  titulo(soloCen?"Tiempo de Dios <em>Sessions.</em>":"Regístrate a un <em>evento</em>",soloCen?"Una noche de oración, música y misión. Aparta tu lugar en un minuto; te mandaremos un recordatorio unos días antes.":"Aparta tu lugar en un minuto. Te mandaremos un recordatorio unos días antes.");
   const g=guardado();
   app.innerHTML=`<section class="sec"><h2>¿A cuál vienes?</h2><div class="ops" id="ops">${ops.map((o,i)=>`<button type="button" class="op" data-i="${i}" aria-pressed="${o===sel}"><b>${esc(o.ev.titulo)}</b><span>${esc(larga(o.fecha))}${o.ev.hora?" · "+esc(hora12(o.ev.hora)):""}</span>${o.ev.lugar?`<span>${esc(o.ev.lugar)}</span>`:""}</button>`).join("")}</div></section>
-  <section class="sec"><h2>¿Ya has venido antes?</h2><div class="modos" role="radiogroup" aria-label="¿Ya has venido antes?"><button type="button" class="op modo" data-modo="nuevo" aria-pressed="true"><b>Es mi primera vez</b><span>Te pedimos tus datos</span></button><button type="button" class="op modo" data-modo="ya" aria-pressed="false"><b>Ya he ido a un cenáculo</b><span>Busca tu nombre y listo</span></button></div></section>
+  <section class="sec"><h2>¿Ya has venido antes?</h2><div class="modos" role="radiogroup" aria-label="¿Ya has venido antes?"><button type="button" class="op modo" data-modo="nuevo" aria-pressed="true"><b>Es mi primera vez</b><span>Te pedimos tus datos</span></button><button type="button" class="op modo" data-modo="ya" aria-pressed="false"><b>Ya he venido antes</b><span>Busca tu nombre y listo</span></button></div></section>
   <section class="sec" id="medioSec"><h2>¿Cómo te enteraste?</h2>
     <div class="medios" role="radiogroup" aria-label="¿Cómo te enteraste?">${MEDIOS.map(([k,n])=>`<button type="button" class="chipm" data-medio="${k}" aria-pressed="false">${n}</button>`).join("")}</div>
     <div class="f" id="quienW" hidden><label for="quien">¿Quién te invitó?</label><input class="in" id="quien" list="quienes" maxlength="120" autocomplete="off" placeholder="Nombre y apellido"><datalist id="quienes"></datalist></div>
@@ -186,7 +186,7 @@ async function formulario(){
     if(medio==="invitacion"){const q=$("quien").value.trim();if(q.length<3)return {err:"Escribe el nombre de quien te invitó."};return {medio,quien:q}}
     if(medio==="otro"){const q=$("otro").value.trim();if(!q)return {err:"Cuéntanos por qué medio te enteraste."};return {medio,quien:q}}
     return {medio,quien:""}}
-  // «Ya he ido a un cenáculo»: buscar el nombre y confirmar con el teléfono o el correo
+  // «Ya he venido antes»: buscar el nombre y confirmar con el teléfono o el correo
   let elegido=null,busT=0;
   app.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>{const ya=b.dataset.modo==="ya";$("ya").hidden=!ya;$("f").hidden=ya;app.querySelectorAll(".modo").forEach(x=>x.setAttribute("aria-pressed",x.dataset.modo===b.dataset.modo));(ya?$("busca"):$("nombre")).focus()});
   $("busca").oninput=()=>{clearTimeout(busT);elegido=null;$("fya").hidden=true;const q=$("busca").value.trim();if(q.length<3){$("encontrados").innerHTML="";return}

@@ -1543,6 +1543,27 @@ input[type=file]{font:400 13px/1.4 var(--body);color:var(--muted)}
 #vProy .pj-top h2,#vProy .tool-h h3,#vProy .ch-top h4{font-weight:800;font-stretch:75%;text-transform:uppercase;font-size:clamp(24px,2.4vw,34px);line-height:1}
 #vProy .box h4,#vProy .kcol h4{font-weight:800;font-stretch:75%;text-transform:uppercase;line-height:1}
 #vProy .tool-h .eyebrow{color:var(--flame);font-weight:600;letter-spacing:.16em}
+/* Invitación de Sessions en Operativo → Personas → Sessions */
+.invbox{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:20px;align-items:center}
+.invtxt{display:flex;flex-direction:column;gap:12px;min-width:0}
+.invprev{aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--surface);display:grid;place-items:center;text-align:center;padding:0}
+.invprev img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:640px){.invbox{grid-template-columns:1fr}.invprev{width:min(220px,70%);justify-self:center}}
+/* Calendario de cumpleaños (Operativo → Personas → Cumpleaños) */
+.cumgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.cummes{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.cummes.actual{border-color:var(--flame)}
+.cummes h4{margin:0;display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-weight:800;font-stretch:75%;text-transform:uppercase;font-size:22px;line-height:1}
+.cummes h4 span{font:500 12px/1 var(--mono);color:var(--muted)}
+.cummes ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.cummes li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.cummes li b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font:600 12.5px/1 var(--mono);font-variant-numeric:tabular-nums}
+.cummes li.hoy b{background:var(--flame);color:#fff}
+.cumn{all:unset;cursor:pointer;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cumn:hover{text-decoration:underline;text-underline-offset:3px}
+.cumn:focus-visible{outline:2px solid var(--flame);outline-offset:2px;border-radius:4px}
+.cummes li small{font:500 11px/1 var(--mono);color:var(--muted);white-space:nowrap}
+.cummes .none{margin:0}
 </style>
 </head>
 <body>
@@ -1553,9 +1574,9 @@ input[type=file]{font:400 13px/1.4 var(--body);color:var(--muted)}
     <h3 id="evTitle">Agendar</h3>
     <label>Título<input class="field" id="evTitulo" maxlength="140" required placeholder="Ej. Ensayo general, Producción de «Canción»"></label>
     <div class="evrow"><label>Tipo<select class="field" id="evTipo"></select></label><label>Calendario<select class="field" id="evArea"></select></label></div>
-    <label id="evSembW" hidden><span>Sembradora <small>(quien recibe el cenáculo; sale en el mensaje de WhatsApp)</small></span><input class="field" id="evSemb" maxlength="120" placeholder="Ej. Priscila Oceguera"></label>
+    <label id="evSembW" hidden><span>Sembradora <small>(quien recibe la sesión; sale en el mensaje de WhatsApp)</small></span><input class="field" id="evSemb" maxlength="120" placeholder="Ej. Priscila Oceguera"></label>
     <label id="evLugarW" hidden><span>Lugar <small>(sale en el registro y en las invitaciones)</small></span><input class="field" id="evLugar" maxlength="160" placeholder="Ej. Capilla de Tiempo de Dios"></label>
-    <div class="evreg" id="evRegW" hidden><label id="evRegL"><input type="checkbox" id="evRegistro"> Registro de asistentes (liga pública y lista en Operativo → Personas → Cenáculos)</label><label><input type="checkbox" id="evInvitar"> Invitar por correo 15 y 7 días antes</label></div>
+    <div class="evreg" id="evRegW" hidden><label id="evRegL"><input type="checkbox" id="evRegistro"> Registro de asistentes (liga pública y lista en Operativo → Personas → Sessions)</label><label><input type="checkbox" id="evInvitar"> Invitar por correo 15 y 7 días antes</label></div>
     <label id="evCancionW" hidden>Canción<select class="field" id="evCancion"></select></label>
     <div class="evrow"><label>Fecha<input type="date" class="field" id="evFecha" required></label><label><span>Hasta el <small>(opcional)</small></span><input type="date" class="field" id="evFin"></label></div>
     <label id="evProdW" hidden>Tipo de producción<select class="field" id="evTipoProd"></select></label>
@@ -2696,7 +2717,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-soli
    Tabla "eventos" (migración 013). Cada evento: {titulo, tipo, fecha, fin?, hora?, repetir?, hasta?,
    excepciones:[fechas], area, notas, cancion_id?, creado, creado_por}. Todo el equipo agenda.
    Una producción ocupa una semana (lunes a viernes); la disponibilidad muestra las semanas libres. */
-const TIPOS_EV={produccion:["Producción","var(--flame)"],fijo:["Fecha fija","var(--sea)"],reunion:["Reunión","#1B1C1A"],ensayo:["Ensayo","var(--baby)"],evento:["Evento","var(--lav)"],grabacion:["Grabación o contenido","var(--rosa)"],lanzamiento:["Lanzamiento","var(--turq)"],cenaculo:["Cenáculo","var(--sol)"],proyecto:["★ Evento de proyecto","var(--flame)"],inhabil:["Día inhábil (vacaciones, festivo)","#1B1C1A"],oracion:["Oración","var(--sea)"],externo:["Actividad externa (viernes ocupado)","#1B1C1A"],otro:["Otro","#1B1C1A"]};
+const TIPOS_EV={produccion:["Producción","var(--flame)"],fijo:["Fecha fija","var(--sea)"],reunion:["Reunión","#1B1C1A"],ensayo:["Ensayo","var(--baby)"],evento:["Evento","var(--lav)"],grabacion:["Grabación o contenido","var(--rosa)"],lanzamiento:["Lanzamiento","var(--turq)"],cenaculo:["Tiempo de Dios Sessions","var(--sol)"],proyecto:["★ Evento de proyecto","var(--flame)"],inhabil:["Día inhábil (vacaciones, festivo)","#1B1C1A"],oracion:["Oración","var(--sea)"],externo:["Actividad externa (viernes ocupado)","#1B1C1A"],otro:["Otro","#1B1C1A"]};
 /* Tipos que no se ofrecen al agendar (los pone el sistema) */
 const TIPOS_EV_FIJOS=["oracion","proyecto"];
 const REPETIR={"":"No se repite",semanal:"Cada semana",quincenal:"Cada 2 semanas",mensual:"Cada mes",anual:"Cada año"};
@@ -2759,11 +2780,11 @@ function evangelioHTML(f){cargarEvangelio(f);const g=evangelios[f]||{},d=g.datos
   const par=p=>salmo?`<p class="evtxt evsalmo">${esc(p.replace(/\s*R\/\.\s*$/,""))}${resp&&/R\/\.\s*$/.test(p)?resp:""}</p>`:`<p class="evtxt">${esc(p)}</p>`;
   return `<section class="evang" aria-roledescription="carrusel" aria-label="Lecturas del día"><div class="evmarca">${ICON_LIBRO}</div><div class="evbody">
     <div class="evtop"><span class="evk">${esc(l.nombre||"Lectura")} ${cuando}</span>${l.cita?`<span class="evcita" title="${esc(l.cita)}">${esc(citaCorta(l.cita))}</span>`:""}
-      ${n>1?`<div class="evnav"><button type="button" class="evflecha" data-evlec="-1" aria-label="Lectura anterior" ${lecturaIdx===0?"disabled":""}>‹</button><span class="evpuntos">${ls.map((x,k)=>`<button type="button" class="evpunto" data-evir="${k}" aria-label="${esc(x.nombre)}" aria-current="${k===lecturaIdx}" title="${esc(x.nombre)}"></button>`).join("")}</span><button type="button" class="evflecha" data-evlec="1" aria-label="Siguiente lectura" ${lecturaIdx===n-1?"disabled":""}>›</button></div>`:""}</div>
+      ${n>1?`<div class="evnav"><button type="button" class="evflecha" data-evlec="-1" aria-label="Lectura anterior">‹</button><span class="evpuntos">${ls.map((x,k)=>`<button type="button" class="evpunto" data-evir="${k}" aria-label="${esc(x.nombre)}" aria-current="${k===lecturaIdx}" title="${esc(x.nombre)}"></button>`).join("")}</span><button type="button" class="evflecha" data-evlec="1" aria-label="Siguiente lectura">›</button></div>`:""}</div>
     <h3 class="evt">${esc((l.titulo||l.nombre||"").replace(/\s+$/,""))}</h3>
     <div class="evtextos ${largo&&!evangelioAbierto?"corto":""}">${resp?`<p class="evtxt evsalmo evresp1">${resp}</p>`:""}${ps.map(par).join("")}</div>
     <div class="evpie">${largo?`<button type="button" class="evbtn" data-evangelio="1" aria-expanded="${evangelioAbierto}">${evangelioAbierto?"Mostrar menos":salmo?"Leer el salmo completo":l.tipo==="evangelio"?"Leer el evangelio completo":"Leer la lectura completa"}</button>`:""}
-      ${n>1&&lecturaIdx<n-1?`<button type="button" class="evsig" data-evlec="1">${esc(ls[lecturaIdx+1].nombre)} →</button>`:""}
+      ${n>1?(lecturaIdx<n-1?`<button type="button" class="evsig" data-evlec="1">${esc(ls[lecturaIdx+1].nombre)} →</button>`:`<button type="button" class="evsig" data-evir="0">← Volver al ${esc(ls[0].nombre)}</button>`):""}
       <a href="${esc(salmo&&l.fuente_url||url)}" target="_blank" rel="noopener noreferrer">${salmo?(l.fuente==="dominicos.org"?"Dominicos ↗":"Evangelio del Día ↗"):"Vatican News ↗"}</a></div>
   </div></section>`}
 const ICON_LIBRO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/><path d="M7 8h1.5M7 11h1.5M15.5 8H17"/></svg>';
@@ -2849,8 +2870,8 @@ function resumenProduccion(){const m0=new Date(anchor.getFullYear(),anchor.getMo
 const TIPOS_APARTADO=["evento","cenaculo","reunion","fijo","externo","inhabil"];
 function panelEventos(){const hoy=key(new Date()),hasta=key(addDays(new Date(),56));
   const occ=ocurrenciasRango(hoy,hasta).filter(o=>TIPOS_APARTADO.includes(o.ev.tipo)).sort((a,b)=>(a.ini+(a.ev.hora||"")).localeCompare(b.ini+(b.ev.hora||"")));
-  return `<div class="dpanel"><div class="disph"><div><h3>Eventos</h3><p>Cenáculos (algunos martes, 19–21 o 20–22), eventos y viernes ocupados por actividades externas. Los de noche no chocan con la jornada de producción.</p></div>
-      <div class="rbtns"><button type="button" class="btn sm" data-evtipo="cenaculo">+ Cenáculo</button><button type="button" class="btn ghost sm" data-evtipo="evento">+ Evento</button><button type="button" class="btn ghost sm" data-evtipo="externo">+ Viernes ocupado</button></div></div>
+  return `<div class="dpanel"><div class="disph"><div><h3>Eventos</h3><p>Tiempo de Dios Sessions (algunos martes, 19–21 o 20–22), eventos y viernes ocupados por actividades externas. Los de noche no chocan con la jornada de producción.</p></div>
+      <div class="rbtns"><button type="button" class="btn sm" data-evtipo="cenaculo">+ Sessions</button><button type="button" class="btn ghost sm" data-evtipo="evento">+ Evento</button><button type="button" class="btn ghost sm" data-evtipo="externo">+ Viernes ocupado</button></div></div>
     ${occ.length?`<ul class="evlista">${occ.slice(0,30).map(o=>{const d=fromKey(o.ini);return `<li><time>${DIA3[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}</time>${cevHTML(o,o.ini)}</li>`}).join("")}</ul>`:`<p class="none" style="margin:0">Nada en las próximas 8 semanas.</p>`}</div>`}
 /* Siguiente día con ese número de día de la semana (2 = martes, 5 = viernes) desde hoy */
 function proximoDia(n){let d=new Date();for(let i=0;i<7;i++){if(d.getDay()===n)return key(d);d=addDays(d,1)}return key(new Date())}
@@ -2889,18 +2910,18 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   if(ds.evprodb){const [a,b]=ds.evprodb.split("|"),op=dispTipo==="acustico"?{inicio:a,fin:b}:(AGENDA.opciones(todosEventos(),key(mondayOf(fromKey(a))),dispTipo)[0]||{inicio:a,fin:b});
     abrirEvento(null,op.inicio,{tipo:"produccion",area:"musica",titulo:"Producción · ",fin:op.fin,hora:AGENDA.HORARIO.inicio,horaFin:AGENDA.HORARIO.fin,tipoProd:dispTipo});return}
   if(ds.evext){abrirEvento(null,ds.evext,{tipo:"grabacion",area:"musica",titulo:"Grabación externa · ",hora:AGENDA.HORARIO.inicio,horaFin:AGENDA.HORARIO.fin,notas:"Semana de colchón: batería u otra grabación fuera."});return}
-  if(ds.evtipo){const t=ds.evtipo;abrirEvento(null,t==="cenaculo"?proximoDia(2):t==="externo"?proximoDia(5):key(new Date()),t==="cenaculo"?{tipo:"cenaculo",titulo:"Cenáculo",hora:"19:00",horaFin:"21:00",area:"general"}:t==="externo"?{tipo:"externo",titulo:"Actividad externa",area:"general",hora:"11:00",notas:"Ese viernes solo se trabaja de 9 a 11 y el miércoles se vuelve día de producción."}:{tipo:"evento",area:"general"});return}
+  if(ds.evtipo){const t=ds.evtipo;abrirEvento(null,t==="cenaculo"?proximoDia(2):t==="externo"?proximoDia(5):key(new Date()),t==="cenaculo"?{tipo:"cenaculo",titulo:"Tiempo de Dios Sessions",hora:"19:00",horaFin:"21:00",area:"general"}:t==="externo"?{tipo:"externo",titulo:"Actividad externa",area:"general",hora:"11:00",notas:"Ese viernes solo se trabaja de 9 a 11 y el miércoles se vuelve día de producción."}:{tipo:"evento",area:"general"});return}
   if(ds.irdia){anchor=fromKey(ds.irdia);dashView="dia";render();window.scrollTo({top:0,behavior:"smooth"});return}
   if(ds.irmes){anchor=fromKey(ds.irmes+"-01");dashView="mes";render();return}
   if(ds.evangelio){evangelioAbierto=!evangelioAbierto;render();return}
-  if(ds.evlec){lecturaIdx=Math.max(0,lecturaIdx+Number(ds.evlec));evangelioAbierto=false;render();return}
+  if(ds.evlec){const n=lecturasDe((evangelios[lecturaFecha]||{}).datos).length||1;lecturaIdx=(lecturaIdx+Number(ds.evlec)+n)%n;evangelioAbierto=false;render();return}
   if(ds.evir!==undefined){lecturaIdx=Number(ds.evir);evangelioAbierto=false;render();return}});
 /* En el celular: deslizar la tarjeta de lecturas a la izquierda o a la derecha */
 let evToque=null;
 document.addEventListener("touchstart",e=>{const c=e.target.closest(".evang");evToque=c?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
 document.addEventListener("touchend",e=>{if(!evToque)return;const t=e.changedTouches[0],dx=t.clientX-evToque.x,dy=t.clientY-evToque.y;evToque=null;
   if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;const d=(evangelios[lecturaFecha]||{}).datos,n=lecturasDe(d).length;if(n<2)return;
-  const k=Math.min(n-1,Math.max(0,lecturaIdx+(dx<0?1:-1)));if(k!==lecturaIdx){lecturaIdx=k;evangelioAbierto=false;render()}},{passive:true});
+  const k=(lecturaIdx+(dx<0?1:-1)+n)%n;if(k!==lecturaIdx){lecturaIdx=k;evangelioAbierto=false;render()}},{passive:true});
 /* ---------- Formulario para agendar ---------- */
 function abrirEvento(id,fecha,base){const ev=id?eventos.find(x=>x.id===id):null;if(id&&!ev)return;
   evEdit={id:ev?ev.id:null,ocurrencia:fecha||null,semanas:!ev&&base&&base.semanas&&base.semanas.length?base.semanas:null};const v=ev||Object.assign({titulo:"",tipo:"fijo",fecha:fecha||key(new Date()),fin:"",hora:"",horaFin:"",repetir:"",hasta:"",area:"general",notas:""},base||{});
@@ -4397,7 +4418,7 @@ let crmRecibir=null;
 const MEDIOS_EV=[["invitacion","🤝 Lo invitó alguien"],["instagram","Instagram"],["facebook","Facebook"],["tiktok","TikTok"],["whatsapp","WhatsApp"],["correo","Correo"],["parroquia","Su parroquia o grupo"],["otro","Otro"]];
 function medioTxt(a){if(!a||!a.medio)return "";const r=a.referido&&crmR.find(x=>x.id===a.referido);return a.medio==="invitacion"?`lo invitó ${r?r.nombre:"alguien"}`:a.medio==="otro"?(a.medio_otro||"otro medio"):(MEDIOS_EV.find(m=>m[0]===a.medio)||[,a.medio])[1].replace(/^\S+ /,"")}
 let crmR=[];
-const CRM_VISTAS=[["resumen","Resumen"],["personas","Personas"],["lista","Cenáculos"],["correos","Correos y WhatsApp"]];
+const CRM_VISTAS=[["resumen","Resumen"],["personas","Personas"],["lista","Sessions"],["cumple","Cumpleaños"],["correos","Correos y WhatsApp"]];
 let crmP=[],crmA=[],crmS=[],crmD=[],crmM=[],crmB=[],crmCh=null,crmErr="",loadedCrm=false,crmView="resumen",crmSel=null,crmBusq="",crmEst="todos",crmResp="todos",crmOcc=null,crmNueva=false,crmInfo=false,crmBol=null,crmPrevia=false,crmCon=null,crmDonNueva=false,listaBusq="",agBusq="";
 function puedeCrm(){return canEdit("operativo")}
 function verMontos(){return esPM()||puedeFin()}
@@ -4433,7 +4454,7 @@ function hora12(h){if(!h)return "";const [H,M]=h.split(":").map(Number);return `
 function edadDe(n){if(!n)return null;const h=new Date(),d=fromKey(n);let e=h.getFullYear()-d.getFullYear();if(h.getMonth()<d.getMonth()||(h.getMonth()===d.getMonth()&&h.getDate()<d.getDate()))e--;return e}
 function diasACumple(n){if(!n)return null;const h=fromKey(key(new Date())),d=fromKey(n);let c=new Date(h.getFullYear(),d.getMonth(),d.getDate());if(c<h)c=new Date(h.getFullYear()+1,d.getMonth(),d.getDate());return Math.round((c-h)/864e5)}
 function cumpleTxt(n){if(!n)return "";const d=fromKey(n),e=edadDe(n);return `${d.getDate()} de ${MESES_L[d.getMonth()]}${e!=null&&e>=0&&e<120?` · ${e} años`:""}`}
-function ligaRegistro(evId,f){const ev=eventos.find(x=>x.id===evId);return ev&&ev.tipo==="cenaculo"&&!f?`${location.origin}/registro/cenaculo`:`${location.origin}/registro/?e=${encodeURIComponent(evId)}${f?"&f="+f:""}`}
+function ligaRegistro(evId,f){const ev=eventos.find(x=>x.id===evId);return ev&&ev.tipo==="cenaculo"?`${location.origin}/registro/sessions${f?`?e=${encodeURIComponent(evId)}&f=${f}`:""}`:`${location.origin}/registro/?e=${encodeURIComponent(evId)}${f?"&f="+f:""}`}
 function ligaPersonal(p,evId,f,r){return `${location.origin}/registro/?t=${p.token}&e=${encodeURIComponent(evId)}&f=${f}${r?"&r="+r:""}`}
 function evDe(id){return eventos.find(x=>x.id===id)}
 function evTitulo(id){const e=evDe(id);return e?e.titulo:"Evento borrado"}
@@ -4463,7 +4484,7 @@ function renderCrm(){const V=$("vCrm");
   if(crmErr){V.innerHTML=`<div class="readonly">${esc(crmErr)}</div>`;return}
   if(!loadedCrm){V.innerHTML=`<div class="none">Cargando personas…</div>`;return}
   if(crmSel){const p=crmP.find(x=>x.id===crmSel);if(p){V.innerHTML=crmPersonaHTML(p);return}crmSel=null}
-  const cuerpo={resumen:crmResumen,personas:crmLista,lista:crmPaseLista,correos:crmCorreos}[crmView]||crmResumen;
+  const cuerpo={resumen:crmResumen,personas:crmLista,lista:crmPaseLista,cumple:crmCumpleanos,correos:crmCorreos}[crmView]||crmResumen;
   V.innerHTML=`<div class="vistas crmvistas" role="tablist" aria-label="Personas">${CRM_VISTAS.map(([k,n])=>`<button type="button" role="tab" class="vista" data-crmview="${k}" aria-selected="${crmView===k}">${n}</button>`).join("")}</div>${cuerpo()}`}
 function filtroResp(){return `<label class="crmresp">Responsable <select class="field" data-crmresp="1"><option value="todos" ${crmResp==="todos"?"selected":""}>Todos</option>${perfil?`<option value="${esc(perfil.id)}" ${crmResp===perfil.id?"selected":""}>Solo los míos</option>`:""}<option value="sin" ${crmResp==="sin"?"selected":""}>Sin responsable</option>${perfiles.filter(p=>enArea(p,"operativo")&&(!perfil||p.id!==perfil.id)).map(p=>`<option value="${esc(p.id)}" ${crmResp===p.id?"selected":""}>${esc(p.nombre)}</option>`).join("")}</select></label>`}
 function crmResumen(){const h=key(new Date()),P=filtrarResp(crmP),ids=new Set(P.map(p=>p.id));
@@ -4489,7 +4510,7 @@ function crmResumen(){const h=key(new Date()),P=filtrarResp(crmP),ids=new Set(P.
     ${crmBloque("🎂 Cumpleaños esta semana",cumple,"Nadie cumple años en los próximos 7 días.",p=>{const d=diasACumple(p.nacimiento);return d===0?"¡Hoy!":`En ${d} día${d>1?"s":""} · ${cumpleTxt(p.nacimiento)}`})}
     ${verMontos()?`<div class="crmbox"><h3>💰 Donaciones comprometidas sin recibir <span class="count">${com.length}</span></h3>${com.length?`<ul class="clist">${com.slice(0,8).map(d=>{const p=crmP.find(x=>x.id===d.persona);return p?crmFila(p,`${dinero(d.monto)} · ${d.fecha<h?"desde el ":""}${shortDate(d.fecha)}`):""}).join("")}</ul>`:`<p class="none" style="margin:0">Nada pendiente.</p>`}</div>`:""}
     <div class="crmbox"><h3>🤝 Quién invita más <span class="count">${crmR.length}</span></h3>${crmR.length?`<ul class="clist">${crmR.slice().sort((a,b)=>crmA.filter(x=>x.referido===b.id).length-crmA.filter(x=>x.referido===a.id).length).slice(0,8).map(r=>{const n=crmA.filter(x=>x.referido===r.id).length,v=Object.keys(r.variantes||{}).length;return `<li class="agf"><span><b>${esc(r.nombre)}</b><small>${n} invitado${n===1?"":"s"}${v>1?` · escrito de ${v} formas`:""}</small></span><button type="button" class="btn ghost sm" data-crmrefedit="${esc(r.id)}" title="Corregir cómo se escribe">✎</button></li>`}).join("")}</ul>`:`<p class="none" style="margin:0">Cuando alguien se registre diciendo quién lo invitó, aparecerá aquí.</p>`}</div>
-    <div class="crmbox"><h3>📅 Próximas fechas</h3>${prox.length?`<ul class="clist">${prox.map(o=>{const n=crmA.filter(a=>a.evento===o.ev&&a.fecha===o.fecha&&a.estado!=="cancelo").length;return `<li><button type="button" class="crow" data-crmocc="${esc(o.ev)}|${o.fecha}"><span class="cav" style="--c:#D9558E">${fromKey(o.fecha).getDate()}</span><span class="cn"><b>${esc(evTitulo(o.ev))}</b><small>${esc(fechaLargaK(o.fecha))}${(evDe(o.ev)||{}).hora?" · "+esc(hora12(evDe(o.ev).hora)):""}</small></span><span class="cm"><span class="cpill" style="--c:#98D5E0">${n} registrado${n===1?"":"s"}</span></span></button></li>`}).join("")}</ul>`:`<p class="none" style="margin:0">No hay cenáculos ni eventos con registro. Agrégalos en el Dashboard con «+ Cenáculo».</p>`}</div>
+    <div class="crmbox"><h3>📅 Próximas fechas</h3>${prox.length?`<ul class="clist">${prox.map(o=>{const n=crmA.filter(a=>a.evento===o.ev&&a.fecha===o.fecha&&a.estado!=="cancelo").length;return `<li><button type="button" class="crow" data-crmocc="${esc(o.ev)}|${o.fecha}"><span class="cav" style="--c:#D9558E">${fromKey(o.fecha).getDate()}</span><span class="cn"><b>${esc(evTitulo(o.ev))}</b><small>${esc(fechaLargaK(o.fecha))}${(evDe(o.ev)||{}).hora?" · "+esc(hora12(evDe(o.ev).hora)):""}</small></span><span class="cm"><span class="cpill" style="--c:#98D5E0">${n} registrado${n===1?"":"s"}</span></span></button></li>`}).join("")}</ul>`:`<p class="none" style="margin:0">No hay sesiones ni eventos con registro. Agrégalos en el Dashboard con «+ Sessions».</p>`}</div>
   </div>`}
 
 /* ---------- Lista de personas ---------- */
@@ -4497,7 +4518,7 @@ function crmFiltradas(){const q=normTxt(crmBusq.trim()),qd=crmBusq.replace(/\D/g
   return filtrarResp(crmP).filter(p=>(crmEst==="todos"||(crmEst==="donador"?p.donador:p.estado===crmEst))&&(!q||normTxt([p.nombre,p.correo,p.empresa,p.ciudad,p.origen].join(" ")).includes(q)||(qd.length>=3&&String(p.tel_digitos||telDig(p.telefono)).includes(qd))))
     .sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||""))}
 function normTxt(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
-function crmListaHTML(){const l=crmFiltradas();return l.length?l.slice(0,400).map(p=>crmFila(p)).join("")+(l.length>400?`<li class="dlnote">y ${l.length-400} más: usa el buscador.</li>`:""):`<li class="empty"><strong>${crmP.length?"Nadie con ese filtro":"Todavía no hay personas"}</strong><p>${crmP.length?"Prueba con otra búsqueda o con «Todos».":"Se llenan solas cuando alguien se registra a un cenáculo, o agrégalas con «+ Persona»."}</p></li>`}
+function crmListaHTML(){const l=crmFiltradas();return l.length?l.slice(0,400).map(p=>crmFila(p)).join("")+(l.length>400?`<li class="dlnote">y ${l.length-400} más: usa el buscador.</li>`:""):`<li class="empty"><strong>${crmP.length?"Nadie con ese filtro":"Todavía no hay personas"}</strong><p>${crmP.length?"Prueba con otra búsqueda o con «Todos».":"Se llenan solas cuando alguien se registra a Sessions, o agrégalas con «+ Persona»."}</p></li>`}
 function crmLista(){const cnt=k=>k==="todos"?filtrarResp(crmP).length:k==="donador"?filtrarResp(crmP).filter(p=>p.donador).length:filtrarResp(crmP).filter(p=>p.estado===k).length;
   return `<div class="dhead"><div><h2 class="fh2">Personas</h2><p class="fsub">Un solo perfil por persona: si alguien se registra dos veces con el mismo correo o teléfono, se junta.</p></div><div class="rbtns"><button type="button" class="btn ghost" data-crmcsv="1">⬇︎ CSV</button><button type="button" class="btn" data-crmnueva="1">+ Persona</button></div></div>
   ${crmNueva?crmFormPersona(null):""}
@@ -4514,7 +4535,7 @@ function crmFormPersona(p){const v=p||{nombre:"",telefono:"",correo:"",nacimient
     <label class="c2"><span>Empresa u organización <small>(opcional)</small></span><input class="field" id="cpEmpresa" maxlength="120" value="${esc(v.empresa)}"></label>
     <label class="c2"><span>Cargo <small>(opcional)</small></span><input class="field" id="cpCargo" maxlength="120" value="${esc(v.cargo)}"></label>
     <label class="c2"><span>Ciudad <small>(opcional)</small></span><input class="field" id="cpCiudad" maxlength="120" value="${esc(v.ciudad)}"></label>
-    <label class="c6"><span>¿De dónde llegó? <small>(opcional)</small></span><input class="field" id="cpOrigen" maxlength="160" value="${esc(v.origen)}" placeholder="Ej. Cenáculo de octubre, lo invitó Rosy, retiro de jóvenes"></label>
+    <label class="c6"><span>¿De dónde llegó? <small>(opcional)</small></span><input class="field" id="cpOrigen" maxlength="160" value="${esc(v.origen)}" placeholder="Ej. Sessions de octubre, lo invitó Rosy, retiro de jóvenes"></label>
     <label class="c6"><span>Notas generales <small>(opcional)</small></span><textarea id="cpNotas" rows="2" maxlength="4000">${esc(v.notas)}</textarea></label>
     <label class="c3 crmchk"><input type="checkbox" id="cpCorreos" ${v.acepta_correos?"checked":""}> Acepta correos (invitaciones y newsletter)</label>
     <label class="c3 crmchk"><input type="checkbox" id="cpWa" ${v.acepta_whatsapp?"checked":""}> Acepta recordatorios por WhatsApp</label>
@@ -4546,7 +4567,7 @@ function crmPersonaHTML(p){const h=key(new Date()),r=p.responsable?perfiles.find
     <section class="crmsec"><h3>Registrar conversación</h3>
       <form class="crmseg" id="crmSegForm" data-pid="${esc(p.id)}" autocomplete="off">
         <div class="vistas" role="radiogroup" aria-label="Medio">${Object.entries(CRM_MEDIOS).map(([k,n],i)=>`<label class="vista crmmedio"><input type="radio" name="csMedio" value="${k}" ${i===0?"checked":""}>${n}</label>`).join("")}</div>
-        <textarea class="field" id="csResumen" rows="3" maxlength="4000" required placeholder="¿De qué hablaron? Ej. Le encantó el cenáculo, quiere saber cómo apoyar la misión de jóvenes"></textarea>
+        <textarea class="field" id="csResumen" rows="3" maxlength="4000" required placeholder="¿De qué hablaron? Ej. Le encantó Sessions, quiere saber cómo apoyar la misión de jóvenes"></textarea>
         <div class="crmsegrow"><label><span>Interés identificado <small>(opcional)</small></span><input class="field" id="csInteres" maxlength="300" placeholder="Ej. Becas, música, donar mensual"></label>
           <label>Pasa a<select class="field" id="csEstado">${CRM_ESTADOS.map(e=>`<option value="${e[0]}" ${(p.estado==="sin_contactar"?"contacto_inicial":p.estado)===e[0]?"selected":""}>${esc(e[1])}</option>`).join("")}</select></label></div>
         <div class="crmsegrow"><label>Próxima acción<input class="field" id="csAccion" maxlength="300" placeholder="Ej. Invitarlo a desayunar, mandar propuesta"></label>
@@ -4600,7 +4621,7 @@ async function crearIngresoDon(d,p,{monto,fecha,area}){const {data,error}=await 
 /* ---------- Pase de lista por fecha ---------- */
 function crmPaseLista(){const os=crmOcurrencias(),h=key(new Date());
   if(!crmOcc||!os.some(o=>o.ev+"|"+o.fecha===crmOcc)){const d=occPorDefecto();crmOcc=d?d.ev+"|"+d.fecha:null}
-  if(!crmOcc)return agendaCenaculos()+`<div class="empty"><strong>No hay cenáculos ni eventos con registro</strong><p>Programa el primero con «+ Programar cenáculo». Sale en el calendario de todo el equipo y aquí aparecen sus fechas para pasar lista.</p></div>`;
+  if(!crmOcc)return agendaCenaculos()+`<div class="empty"><strong>No hay sesiones ni eventos con registro</strong><p>Programa la primera con «+ Programar Sessions». Sale en el calendario de todo el equipo y aquí aparecen sus fechas para pasar lista.</p></div>`;
   const [evId,f]=crmOcc.split("|"),ev=evDe(evId)||{titulo:"Evento borrado"},L=crmA.filter(a=>a.evento===evId&&a.fecha===f);
   const cnt=k=>L.filter(a=>a.estado===k).length,fut=f>=h,dias=Math.round((fromKey(f)-fromKey(h))/864e5);
   const filas=L.map(a=>({a,p:crmP.find(x=>x.id===a.persona)})).filter(x=>x.p).sort((x,y)=>(x.p.nombre||"").localeCompare(y.p.nombre||""));
@@ -4612,10 +4633,11 @@ function crmPaseLista(){const os=crmOcurrencias(),h=key(new Date());
   ${agendaCenaculos()}
   <div class="eliga"><div><h3>Liga de registro</h3><p>Mándala por WhatsApp o ponla en redes. Cada quien deja nombre, teléfono, correo y cumpleaños, y aparece aquí al momento.</p><code>${esc(ligaRegistro(evId,ev.tipo==="cenaculo"?"":f))}</code></div>
     <div class="rbtns"><button type="button" class="btn sm" data-crmcopiar="${esc(ligaRegistro(evId,ev.tipo==="cenaculo"?"":f))}">Copiar liga</button><a class="btn ghost sm" href="${esc(ligaRegistro(evId,f))}" target="_blank" rel="noopener noreferrer">Abrir ↗</a></div></div>
+  ${ev.tipo==="cenaculo"?invPanel(ev,f):""}
   <div class="ctot crmkpi"><div><b>${L.filter(a=>a.estado!=="cancelo").length}</b><span>registrados</span></div><div><b>${cnt("confirmo")}</b><span>confirmaron</span></div><div><b>${cnt("asistio")}</b><span>vinieron${L.filter(a=>a.origen==="puerta").length?` · ${L.filter(a=>a.origen==="puerta").length} en la puerta`:""}</span></div><div><b>${cnt("no_asistio")+cnt("cancelo")}</b><span>no vinieron o cancelaron</span></div></div>
   ${fut&&filas.length?(()=>{const cand=filas.filter(({a,p})=>["registrado","invitado","confirmo"].includes(a.estado)&&telDig(p.telefono).length===10),falt=cand.filter(({a})=>!waEnviado(a)),ej=cand[0]||filas[0];
     return `<div class="crmbox crmwabox"><div class="dhead"><h3>💬 Mensaje para los inscritos</h3><span class="count">${cand.length-falt.length} de ${cand.length} enviados</span></div>
-    <p class="fsub" style="margin:0">El botón <b>💬 Enviar</b> de cada persona abre WhatsApp con este mensaje y su nombre; al mandarlo queda marcado «✓ Enviado».${ev.tipo==="cenaculo"&&!ev.sembradora?` Falta poner la <b>sembradora</b> en el cenáculo (📅 Cenáculos programados → Editar).`:""}</p>
+    <p class="fsub" style="margin:0">El botón <b>💬 Enviar</b> de cada persona abre WhatsApp con este mensaje y su nombre; al mandarlo queda marcado «✓ Enviado».${ev.tipo==="cenaculo"&&!ev.sembradora?` Falta poner la <b>sembradora</b> en la sesión (📅 Sessions programadas → Editar).`:""}</p>
     <pre class="wamsg">${esc(msgCenaculo(ej.p,ev,f))}</pre>
     <div class="rbtns">${falt.length?`<button type="button" class="btn sm" data-crmwa="${esc(falt[0].a.id)}">💬 Enviar al siguiente: ${esc(primerN(falt[0].p.nombre))} (faltan ${falt.length})</button>`:cand.length?`<span class="dlnote">✓ Ya se mandó a todos.</span>`:`<span class="dlnote">Nadie inscrito tiene teléfono de 10 dígitos.</span>`}${crmCon&&crmCon.whatsapp&&pend.length?`<button type="button" class="btn ghost sm" data-crmrecordar="${esc(crmOcc)}">Mandar por la API a ${pend.length}</button>`:""}</div></div>`})():""}
   ${(()=>{const c={};L.filter(a=>a.medio).forEach(a=>{const k=a.medio==="invitacion"?"invitacion":a.medio;c[k]=(c[k]||0)+1});const e=Object.entries(c).sort((x,y)=>y[1]-x[1]);return e.length?`<div class="crmmedios"><b>Cómo se enteraron:</b> ${e.map(([k,n])=>`<span class="cpill" style="--c:#98D5E0">${esc((MEDIOS_EV.find(m=>m[0]===k)||[,k])[1])} · ${n}</span>`).join("")}</div>`:""})()}
@@ -4634,23 +4656,97 @@ function crmPaseLista(){const os=crmOcurrencias(),h=key(new Date());
         <button class="btn pc2" type="submit">Agregar y marcar «Vino»</button></div></form>
     <div class="crmbox"><h3>➕ Agregar a alguien de la base</h3><input class="field" id="agBusq" type="search" placeholder="Escribe un nombre" value="${esc(agBusq)}" autocomplete="off"><ul class="clist" id="agLista">${agListaHTML()}</ul></div>
   </div>`}
+/* ---------- Calendario de cumpleaños de todas las personas registradas con fecha de nacimiento (crm_personas.nacimiento) ---------- */
+function edadQueCumple(n){const e=edadDe(n);if(e==null||e<0||e>119)return null;return diasACumple(n)===0?e:e+1}
+function msgCumple(p){return `¡Feliz cumpleaños, ${primerN(p.nombre)}! 🎂🤍\n\nQue Dios te bendiga mucho en este nuevo año de vida.\n\nCon cariño, Tiempo de Dios.`}
+function crmCumpleanos(){const conF=crmP.filter(p=>p.nacimiento),sinF=crmP.length-conF.length,h=new Date(),m0=h.getMonth();
+  const prox=conF.map(p=>({p,d:diasACumple(p.nacimiento)})).filter(x=>x.d!=null&&x.d<=30).sort((a,b)=>a.d-b.d||a.p.nombre.localeCompare(b.p.nombre));
+  const porMes=[...Array(12)].map(()=>[]);conF.forEach(p=>{const d=fromKey(p.nacimiento);porMes[d.getMonth()].push({p,dia:d.getDate()})});
+  porMes.forEach(l=>l.sort((a,b)=>a.dia-b.dia||a.p.nombre.localeCompare(b.p.nombre)));
+  const cumple=p=>{const e=edadQueCumple(p.nacimiento);return e?`cumple ${e}`:""};
+  const cuando=d=>d===0?"¡Hoy!":d===1?"Mañana":`En ${d} días`;
+  return `<div class="dhead"><div><h2 class="fh2">Cumpleaños</h2><p class="fsub">${conF.length} persona${conF.length===1?"":"s"} con fecha${sinF?` · ${sinF} sin fecha`:""}. Se llena solo con el registro de Sessions y eventos, y con el perfil de cada persona.</p></div>
+    <div class="rbtns"><button type="button" class="btn sm" data-cumpleics="1" ${conF.length?"":"disabled"}>📅 Agregar a mi calendario (.ics)</button><button type="button" class="btn ghost sm" data-cumplecsv="1" ${conF.length?"":"disabled"}>CSV</button></div></div>
+  <div class="crmbox"><h3>🎂 Próximos 30 días</h3>${prox.length?`<ul class="clist">${prox.map(({p,d})=>{const wa=waLiga(p.telefono,msgCumple(p)),f=fromKey(p.nacimiento);
+      return `<li class="agf"><span><button type="button" class="cumn" data-crmabrir="${esc(p.id)}">${esc(p.nombre)}</button><small>${cuando(d)} · ${f.getDate()} de ${MESES_L[f.getMonth()]}${cumple(p)?" · "+cumple(p):""}</small></span>${wa?`<a class="btn ${d===0?"":"ghost "}sm" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">💬 Felicitar</a>`:""}</li>`}).join("")}</ul>`:`<p class="none" style="margin:0">Nadie cumple años en los próximos 30 días.</p>`}</div>
+  <div class="cumgrid">${[...Array(12)].map((_,i)=>{const m=(m0+i)%12,L=porMes[m];
+    return `<section class="cummes${i===0?" actual":""}"><h4>${MESES_L[m]}<span>${L.length||""}</span></h4>${L.length?`<ul>${L.map(({p,dia})=>`<li class="${i===0&&dia===h.getDate()?"hoy":""}"><b>${dia}</b><button type="button" class="cumn" data-crmabrir="${esc(p.id)}">${esc(p.nombre)}</button><small>${cumple(p)}</small></li>`).join("")}</ul>`:`<p class="none">Nadie</p>`}</section>`}).join("")}</div>`}
+/* Archivo .ics: un evento de todo el día que se repite cada año por persona (Google Calendar, Apple o Outlook lo importan) */
+function cumpleICS(){const pad=n=>String(n).padStart(2,"0"),stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  const tx=t=>String(t).replace(/\\/g,"\\\\").replace(/[,;]/g,m=>"\\"+m).replace(/\n/g,"\\n");
+  const evs=crmP.filter(p=>p.nacimiento).map(p=>{const d=fromKey(p.nacimiento),ini=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`,fin=key(addDays(d,1)).replace(/-/g,"");
+    const bis=d.getMonth()===1&&d.getDate()===29;  // nacidos el 29 de febrero: el último día de febrero de cada año
+    return ["BEGIN:VEVENT",`UID:cumple-${p.id}@pm.tiempodedios.mx`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ini}`,`DTEND;VALUE=DATE:${fin}`,bis?"RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1":"RRULE:FREQ=YEARLY",
+      `SUMMARY:${tx("🎂 "+p.nombre)}`,...(p.telefono?[`DESCRIPTION:${tx("Teléfono: "+p.telefono)}`]:[]),"TRANSP:TRANSPARENT","END:VEVENT"].join("\r\n")});
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Tiempo de Dios//Bitacora//ES","CALSCALE:GREGORIAN","X-WR-CALNAME:Cumpleaños · Tiempo de Dios",...evs,"END:VCALENDAR"].join("\r\n")+"\r\n"}
+function cumpleCSV(){const c=v=>`"${String(v??"").replace(/"/g,'""')}"`,L=crmP.filter(p=>p.nacimiento).sort((a,b)=>a.nacimiento.slice(5).localeCompare(b.nacimiento.slice(5)));
+  return "\ufeff"+[["Nombre","Cumpleaños","Fecha de nacimiento","Cumple","Teléfono","Correo"],...L.map(p=>{const f=fromKey(p.nacimiento);return [p.nombre,`${f.getDate()} de ${MESES_L[f.getMonth()]}`,p.nacimiento,edadQueCumple(p.nacimiento)||"",p.telefono||"",p.correo||""]})].map(r=>r.map(c).join(",")).join("\n")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cumpleics],[data-cumplecsv]");if(!b)return;
+  if(b.dataset.cumpleics){bajarArchivo(new Blob([cumpleICS()],{type:"text/calendar;charset=utf-8"}),"cumpleanos-tiempo-de-dios.ics");toast("Se descargó el calendario: ábrelo o impórtalo en Google Calendar (Configuración → Importar).")}
+  else bajarArchivo(new Blob([cumpleCSV()],{type:"text/csv;charset=utf-8"}),"cumpleanos-tiempo-de-dios.csv")});
+/* ---------- Invitación de Tiempo de Dios Sessions (PDF e imagen) ----------
+   Base: el diseño de Sessions sin textos variables (img/sessions-base.jpg, 1080×1440). Encima van «Registrar asistencia» con un QR
+   que lleva al registro de esa fecha, y la fecha, la hora y el lugar. En el PDF el botón además es una liga que se puede tocar. */
+const INV_QR="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js",INV_BTN=[72,980,400,174];
+const invPrevias={};
+function cargarQR(){return window.qrcode?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement("script");s.src=INV_QR;s.onload=ok;s.onerror=()=>ko(new Error("No se pudo cargar el generador de QR. Revisa tu conexión."));document.head.appendChild(s)})}
+function cargarImagen(src){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error("No se pudo cargar el diseño de la invitación."));i.src=src})}
+function invDatos(ev,f){const d=fromKey(f);return {url:ligaRegistro(ev.id,f),fecha:`${DIAS[d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]}`,
+  hora:ev.hora?hora12(ev.hora)+(ev.horaFin?" a "+hora12(ev.horaFin):""):"por confirmar",lugar:ev.lugar||"Casa de Dios · Guadalajara, Jalisco"}}
+async function invCanvas(ev,f){const D=invDatos(ev,f);
+  const [img]=await Promise.all([cargarImagen("img/sessions-base.jpg"),cargarQR(),document.fonts.load('900 48px "Archivo"'),document.fonts.load('400 26px "Archivo"'),document.fonts.load('700 26px "Archivo"')]);
+  const c=document.createElement("canvas");c.width=1080;c.height=1440;const x=c.getContext("2d");x.drawImage(img,0,0,1080,1440);
+  // Botón: texto en Night a la izquierda y QR en un cuadro blanco a la derecha
+  const [bx,by,bw,bh]=INV_BTN,qs=bh-40,qx=bx+bw-qs-20,qy=by+20,q=qrcode(0,"M");q.addData(D.url);q.make();const n=q.getModuleCount(),m=qs/(n+2);
+  x.fillStyle="#fff";x.fillRect(qx,qy,qs,qs);x.fillStyle="#1B1C1A";
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(qx+m*(k+1),qy+m*(r+1),m+.5,m+.5);
+  const tx=bx+28,ancho=qx-tx-16,fuente=t=>`900 ${t}px "Archivo","Arial Black",sans-serif`;let fs=48;x.font=fuente(fs);
+  while(fs>26&&Math.max(x.measureText("Registrar").width,x.measureText("asistencia").width)>ancho){fs-=2;x.font=fuente(fs)}
+  const l=fs*1.02,y0=by+bh/2-l/2+fs*.36;x.fillText("Registrar",tx,y0);x.fillText("asistencia",tx,y0+l);
+  // Datos: etiqueta normal y valor en negritas, como en el diseño
+  const cx=530,cw=1005-cx-16;[["Fecha: ",D.fecha],["Hora: ",D.hora],["Lugar: ",D.lugar]].forEach(([e,v],i)=>{let t=26;
+    const mide=()=>{x.font=`400 ${t}px "Archivo",sans-serif`;const a=x.measureText(e).width;x.font=`700 ${t}px "Archivo",sans-serif`;return [a,a+x.measureText(v).width]};
+    while(t>16&&mide()[1]>cw)t--;const [a]=mide(),y=1036+i*42;x.font=`400 ${t}px "Archivo",sans-serif`;x.fillText(e,cx,y);x.font=`700 ${t}px "Archivo",sans-serif`;x.fillText(v,cx+a,y)});
+  return {c,D}}
+async function invPDF(ev,f){const {c,D}=await invCanvas(ev,f);if(!window.jspdf)throw new Error("El generador de PDF no cargó. Recarga la página.");
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"pt",format:[540,720]}),k=540/1080,[bx,by,bw,bh]=INV_BTN;
+  doc.addImage(c.toDataURL("image/jpeg",.92),"JPEG",0,0,540,720);doc.link(bx*k,by*k,bw*k,bh*k,{url:D.url});
+  return {blob:doc.output("blob"),D}}
+function invNombre(f,ext){return `Tiempo-de-Dios-Sessions-${f}.${ext}`}
+function bajarArchivo(blob,nombre){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function invPrevia(ev,f){const k=[ev.id,f,ev.hora,ev.horaFin,ev.lugar].join("|");
+  if(invPrevias[k]===undefined){invPrevias[k]="";invCanvas(ev,f).then(({c})=>{invPrevias[k]=c.toDataURL("image/jpeg",.8);renderKeep()}).catch(()=>{invPrevias[k]="error";renderKeep()})}
+  return invPrevias[k]}
+function invPanel(ev,f){const src=invPrevia(ev,f);
+  return `<div class="crmbox invbox"><div class="invtxt"><h3>🖼️ Invitación para WhatsApp</h3>
+    <p class="fsub" style="margin:0">El diseño de Tiempo de Dios Sessions con la fecha, la hora y el lugar. «Registrar asistencia» lleva al registro de esta fecha: en el PDF se puede tocar y en la imagen va como QR. Mándala a grupos, estados o a cada persona.</p>
+    <div class="rbtns"><button type="button" class="btn sm" data-invpdf="1">Descargar PDF</button><button type="button" class="btn ghost sm" data-invpng="1">Imagen (JPG)</button><button type="button" class="btn ghost sm" data-invcompartir="1">Compartir…</button></div></div>
+    <div class="invprev">${src&&src!=="error"?`<img src="${src}" alt="Vista previa de la invitación">`:`<span class="dlnote">${src==="error"?"No se pudo armar la vista previa.":"Armando la invitación…"}</span>`}</div></div>`}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-invpdf],[data-invpng],[data-invcompartir]");if(!b||!crmOcc)return;
+  const [evId,f]=crmOcc.split("|"),ev=evDe(evId);if(!ev)return;b.disabled=true;
+  try{if(b.dataset.invpng){const {c}=await invCanvas(ev,f);bajarArchivo(await new Promise(ok=>c.toBlob(ok,"image/jpeg",.92)),invNombre(f,"jpg"));return}
+    const {blob,D}=await invPDF(ev,f),archivo=new File([blob],invNombre(f,"pdf"),{type:"application/pdf"});
+    if(b.dataset.invcompartir&&navigator.canShare&&navigator.canShare({files:[archivo]})){
+      try{await navigator.share({files:[archivo],text:`Te invitamos a Tiempo de Dios Sessions: ${D.fecha}, ${D.hora}. Registra tu asistencia aquí: ${D.url}`})}catch(err){if(err&&err.name!=="AbortError")toast("No se pudo compartir: "+err.message)}return}
+    bajarArchivo(blob,archivo.name);if(b.dataset.invcompartir)toast("Este navegador no comparte archivos: se descargó el PDF para adjuntarlo en WhatsApp.")}
+  catch(err){toast(err.message||"No se pudo crear la invitación.")}finally{b.disabled=false}});
 /* Mensaje de WhatsApp para quien se inscribió (el mismo que usa la plantilla de la API) */
 function cuandoMsg(ev,f){const d=fromKey(f),dias=Math.round((d-fromKey(key(new Date())))/864e5);
   const pre=dias===0?"Hoy, ":dias===1?"Mañana, ":dias>1&&dias<7?"Este ":"El ";return `${pre}${DIAS[d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]}${ev.hora?" a las "+hora12(ev.hora):""}`}
 function msgCenaculo(p,ev,f){const cen=ev.tipo==="cenaculo";
-  return `¡Hola, ${primerN(p.nombre)}! 🤍\n\nTe esperamos en ${cen?"nuestro cenáculo con Tiempo de Dios":(ev.titulo||"nuestro evento")}\n\n${cuandoMsg(ev,f)}\n\n${ev.sembradora?`Sembradora: ${ev.sembradora}\n`:""}${ev.lugar?`📍 ${ev.lugar}\n`:""}${ev.sembradora||ev.lugar?"\n":""}¿Nos confirmas si vienes?`}
+  return `¡Hola, ${primerN(p.nombre)}! 🤍\n\nTe esperamos en ${cen?"Tiempo de Dios Sessions":(ev.titulo||"nuestro evento")}\n\n${cuandoMsg(ev,f)}\n\n${ev.sembradora?`Sembradora: ${ev.sembradora}\n`:""}${ev.lugar?`📍 ${ev.lugar}\n`:""}${ev.sembradora||ev.lugar?"\n":""}¿Nos confirmas si vienes?`}
 function waEnviado(a){return crmM.some(m=>m.clave==="wa2|"+a.id)}
 function paseFila(a,p,ev,f,fut){const st=a.estado,wa=fut&&["registrado","invitado","confirmo"].includes(st)&&telDig(p.telefono).length===10,env=wa&&waEnviado(a);
   return `<li class="pfila" data-nombre="${esc(normTxt(p.nombre))}"><button type="button" class="pn" data-crmabrir="${esc(p.id)}"><b>${esc(p.nombre)}${a.origen==="puerta"?' <span class="pnew" title="Se dio de alta en la puerta">nuevo</span>':""}${p.donador?" 💛":""}</b><small>${esc(p.telefono||p.correo||"")}${a.medio?` · ${a.medio==="invitacion"?"":"vía "}${esc(medioTxt(a))}`:""}</small></button>${asisPill(st)}
-    <span class="pbtns">${wa?`<button type="button" class="btn sm ${env?"ghost":"pwa"}" data-crmwa="${esc(a.id)}" title="${env?"Ya se mandó; tócalo para abrir el chat otra vez":"Abre WhatsApp con el mensaje del cenáculo listo"}">${env?"✓ Enviado":"💬 Enviar"}</button>`:""}<button type="button" class="btn sm pvino" data-crmasis="${esc(a.id)}|asistio" aria-pressed="${st==="asistio"}">✓ Vino</button><button type="button" class="btn ghost sm pnovino" data-crmasis="${esc(a.id)}|no_asistio" aria-pressed="${st==="no_asistio"}">✗ No vino</button></span></li>`}
+    <span class="pbtns">${wa?`<button type="button" class="btn sm ${env?"ghost":"pwa"}" data-crmwa="${esc(a.id)}" title="${env?"Ya se mandó; tócalo para abrir el chat otra vez":"Abre WhatsApp con el mensaje de Sessions listo"}">${env?"✓ Enviado":"💬 Enviar"}</button>`:""}<button type="button" class="btn sm pvino" data-crmasis="${esc(a.id)}|asistio" aria-pressed="${st==="asistio"}">✓ Vino</button><button type="button" class="btn ghost sm pnovino" data-crmasis="${esc(a.id)}|no_asistio" aria-pressed="${st==="no_asistio"}">✗ No vino</button></span></li>`}
 function agListaHTML(){const q=normTxt(agBusq.trim());if(q.length<2||!crmOcc)return "";const [evId,f]=crmOcc.split("|"),ya=new Set(crmA.filter(a=>a.evento===evId&&a.fecha===f).map(a=>a.persona));
   const l=crmP.filter(p=>!ya.has(p.id)&&normTxt(p.nombre+" "+p.correo).includes(q)).slice(0,6);
   return l.length?l.map(p=>`<li class="agf"><span><b>${esc(p.nombre)}</b><small>${esc(p.telefono||p.correo||"")}</small></span><button type="button" class="btn sm" data-crmagregar="${esc(p.id)}">Agregar</button></li>`).join(""):`<li class="none">Nadie con ese nombre. Usa «Alta en la puerta».</li>`}
 
 /* Agenda de cenáculos: Operativo los programa aquí y salen en el calendario general (de todos) */
 function agendaCenaculos(){const h=key(new Date()),cs=eventos.filter(e=>e.tipo==="cenaculo").map(e=>({e,prox:ocurrencias(e,h,key(addDays(new Date(),400)))[0]})).filter(x=>x.prox).sort((a,b)=>a.prox.ini.localeCompare(b.prox.ini));
-  return `<div class="crmbox"><div class="dhead"><h3>📅 Cenáculos programados</h3><button type="button" class="btn sm" data-crmcenaculo="1">+ Programar cenáculo</button></div>
-    ${cs.length?`<ul class="clist">${cs.map(({e,prox})=>`<li class="agf"><span><b>${esc(e.titulo)}</b><small>${e.repetir?"↻ "+esc((REPETIR[e.repetir]||"").toLowerCase())+" · ":""}próximo: ${esc(fechaLargaK(prox.ini))}${e.hora?" · "+esc(hora12(e.hora)):""}${e.lugar?" · "+esc(e.lugar):""}${e.sembradora?" · Sembradora: "+esc(e.sembradora):""}${e.invitar?" · 📨 invitaciones":""}</small></span><button type="button" class="btn ghost sm" data-crmcenedit="${esc(e.id)}|${prox.ini}">Editar</button></li>`).join("")}</ul>`:`<p class="none" style="margin:0">Aún no hay cenáculos programados.</p>`}
+  return `<div class="crmbox"><div class="dhead"><h3>📅 Sessions programadas</h3><button type="button" class="btn sm" data-crmcenaculo="1">+ Programar Sessions</button></div>
+    ${cs.length?`<ul class="clist">${cs.map(({e,prox})=>`<li class="agf"><span><b>${esc(e.titulo)}</b><small>${e.repetir?"↻ "+esc((REPETIR[e.repetir]||"").toLowerCase())+" · ":""}próximo: ${esc(fechaLargaK(prox.ini))}${e.hora?" · "+esc(hora12(e.hora)):""}${e.lugar?" · "+esc(e.lugar):""}${e.sembradora?" · Sembradora: "+esc(e.sembradora):""}${e.invitar?" · 📨 invitaciones":""}</small></span><button type="button" class="btn ghost sm" data-crmcenedit="${esc(e.id)}|${prox.ini}">Editar</button></li>`).join("")}</ul>`:`<p class="none" style="margin:0">Aún no hay sesiones programadas.</p>`}
     <p class="dlnote" style="margin:0">Salen en el calendario general de todo el equipo. Para quitar una sola fecha de una serie, ábrela y usa «Quitar solo este día».</p></div>`}
 /* ---------- Correos y WhatsApp ---------- */
 function crmCorreos(){const h=key(new Date()),evs=crmEventos(),acepta=crmP.filter(p=>p.acepta_correos&&p.correo).length,baja=crmP.filter(p=>!p.acepta_correos).length;
@@ -4660,7 +4756,7 @@ function crmCorreos(){const h=key(new Date()),evs=crmEventos(),acepta=crmP.filte
   const b=crmBol?crmB.find(x=>x.id===crmBol)||(crmBol==="nuevo"?null:undefined):undefined;
   return `<div class="dhead"><div><h2 class="fh2">Correos y WhatsApp</h2><p class="fsub">${acepta} persona${acepta===1?"":"s"} reciben correos${baja?` · ${baja} se dieron de baja`:""}. Los correos salen de bitacora@tiempodedios.mx con el nombre «Tiempo de Dios».</p></div><button type="button" class="btn ghost sm" data-crmprueba="1">Enviarme una invitación de ejemplo</button></div>
   <div class="crmcanales"><div class="${crmCon&&crmCon.correo?"ok":""}"><b>✉️ Correo</b><span>${crmCon===null||crmCon===false?"Revisando…":crmCon.falla?"Falta desplegar la función «crm» en Supabase.":crmCon.correo?"Conectado (Hostinger).":"Faltan los secretos SMTP en la función «crm»."}</span></div>
-    <div class="${crmCon&&crmCon.whatsapp?"ok":""}"><b>💬 WhatsApp</b><span>${crmCon&&crmCon.whatsapp?"Conectado: recordatorio automático 2 días antes con «Sí voy / No podré».":"Sin conectar: mientras, la pestaña Cenáculos tiene un botón 💬 por persona. Los pasos están en el manual (sección 9 quater)."}</span></div></div>
+    <div class="${crmCon&&crmCon.whatsapp?"ok":""}"><b>💬 WhatsApp</b><span>${crmCon&&crmCon.whatsapp?"Conectado: recordatorio automático 2 días antes con «Sí voy / No podré».":"Sin conectar: mientras, la pestaña Sessions tiene un botón 💬 por persona. Los pasos están en el manual (sección 9 quater)."}</span></div></div>
   <div class="crmbox"><h3>🗓 Calendario de envíos</h3><ol class="crmcad">
     <li><b>15 días antes</b><span>Invitación por correo con botón «Sí, quiero ir» (a quien acepta correos y no se ha registrado).</span></li>
     <li><b>7 días antes</b><span>Segunda invitación por correo (nadie recibe más de una invitación por semana).</span></li>
@@ -4668,8 +4764,8 @@ function crmCorreos(){const h=key(new Date()),evs=crmEventos(),acepta=crmP.filte
     <li><b>El día</b><span>Pase de lista y alta en la puerta.</span></li>
     <li><b>1 a 3 días después</b><span>Seguimiento personal a quien vino por primera vez (aparece en el Resumen).</span></li>
     <li><b>Una vez al mes</b><span>Newsletter con lo que está pasando.</span></li></ol></div>
-  <div class="crmbox"><h3>📨 Invitaciones automáticas por evento</h3><p class="fsub" style="margin:0 0 8px">Activa la invitación en los cenáculos o eventos que quieras promover. También se activa al editar el evento en el calendario.</p>
-    ${evs.length?`<ul class="clist">${evs.map(e=>`<li class="agf"><span><b>${esc(e.titulo)}</b><small>${e.repetir?"↻ "+esc((REPETIR[e.repetir]||e.repetir).toLowerCase())+" · ":""}${e.hora?esc(hora12(e.hora)):""}${e.lugar?" · "+esc(e.lugar):""}</small></span><button type="button" class="btn sm ${e.invitar?"":"ghost"}" data-crminvitar="${esc(e.id)}" aria-pressed="${!!e.invitar}">${e.invitar?"✓ Invitando":"Invitar por correo"}</button></li>`).join("")}</ul>`:`<p class="none" style="margin:0">No hay cenáculos ni eventos con registro todavía.</p>`}
+  <div class="crmbox"><h3>📨 Invitaciones automáticas por evento</h3><p class="fsub" style="margin:0 0 8px">Activa la invitación en las sesiones o eventos que quieras promover. También se activa al editar el evento en el calendario.</p>
+    ${evs.length?`<ul class="clist">${evs.map(e=>`<li class="agf"><span><b>${esc(e.titulo)}</b><small>${e.repetir?"↻ "+esc((REPETIR[e.repetir]||e.repetir).toLowerCase())+" · ":""}${e.hora?esc(hora12(e.hora)):""}${e.lugar?" · "+esc(e.lugar):""}</small></span><button type="button" class="btn sm ${e.invitar?"":"ghost"}" data-crminvitar="${esc(e.id)}" aria-pressed="${!!e.invitar}">${e.invitar?"✓ Invitando":"Invitar por correo"}</button></li>`).join("")}</ul>`:`<p class="none" style="margin:0">No hay sesiones ni eventos con registro todavía.</p>`}
     ${proxInv.length?`<p class="dlnote" style="margin:10px 0 0">Próximos envíos: ${proxInv.map(x=>`${esc(x.e.titulo)} del ${esc(shortDate(x.f))} → ${[15,7].map(d=>key(addDays(fromKey(x.f),-d))).filter(k=>k>=h).map(k=>esc(shortDate(k))).join(" y ")||"ya salieron"}`).join(" · ")}</p>`:""}</div>
   <div class="crmbox"><div class="dhead"><h3>📰 Newsletter</h3><button type="button" class="btn sm" data-crmbol="nuevo">+ Nuevo newsletter</button></div>
     ${b!==undefined?crmFormBoletin(b,acepta):""}
@@ -4681,7 +4777,7 @@ function crmFormBoletin(b,n){const v=b||{asunto:"",titulo:"",cuerpo:"Hola {nombr
     <label class="c3"><span>Título dentro del correo <small>(opcional)</small></span><input class="field" id="cbTitulo" maxlength="160" value="${esc(v.titulo)}" ${ro?"disabled":""}></label>
     <label class="c6">Texto<textarea id="cbCuerpo" rows="10" maxlength="20000" ${ro?"disabled":""}>${esc(v.cuerpo)}</textarea><small>Deja una línea en blanco entre párrafos. **así** queda en negritas y {nombre} se cambia por el nombre de cada persona.</small></label>
     <label class="c6"><span>Imagen <small>(liga pública de una imagen, opcional)</small></span><input class="field" id="cbImagen" maxlength="500" value="${esc(v.imagen)}" ${ro?"disabled":""} placeholder="https://…"></label>
-    <label class="c2"><span>Texto del botón <small>(opcional)</small></span><input class="field" id="cbBoton" maxlength="60" value="${esc(v.boton_texto)}" ${ro?"disabled":""} placeholder="Regístrate al cenáculo"></label>
+    <label class="c2"><span>Texto del botón <small>(opcional)</small></span><input class="field" id="cbBoton" maxlength="60" value="${esc(v.boton_texto)}" ${ro?"disabled":""} placeholder="Regístrate a Sessions"></label>
     <label class="c4">Liga del botón<input class="field" id="cbLiga" maxlength="500" value="${esc(v.boton_liga)}" ${ro?"disabled":""} placeholder="${esc(location.origin)}/registro/cenaculo"></label>
     ${crmPrevia?`<div class="c6 crmprevia"><iframe title="Vista previa" sandbox="" srcdoc="${esc(previaBoletin(v))}"></iframe></div>`:""}
     <div class="row"><button type="button" class="btn ghost" data-crmbol="">Cerrar</button><span class="dlnote">${ro?`Enviado a ${v.enviados} de ${v.total}.`:`Se manda a ${n} persona${n===1?"":"s"} que aceptan correos, en tandas.`}</span>
@@ -4741,7 +4837,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-crmv
     const texto=msgCenaculo(p,ev,a.fecha),url=waLiga(p.telefono,texto);if(!url){toast("Esa persona no tiene un teléfono de 10 dígitos.");return}
     window.open(url,"_blank","noopener");
     if(!waEnviado(a)){const r=await crmIns("crm_mensajes",{persona:p.id,canal:"whatsapp",direccion:"salida",tipo:"recordatorio",texto,evento:a.evento,fecha_evento:a.fecha,clave:"wa2|"+a.id,estado:"enviado",creado_por:perfil&&perfil.id});if(r)crmAdd(crmM,r);render()}return}
-  if(ds.crmcenaculo){abrirEvento(null,proximoDia(2),{tipo:"cenaculo",titulo:"Cenáculo",hora:"19:00",horaFin:"21:00",area:"general",repetir:"semanal",registro:true});return}
+  if(ds.crmcenaculo){abrirEvento(null,proximoDia(2),{tipo:"cenaculo",titulo:"Tiempo de Dios Sessions",hora:"19:00",horaFin:"21:00",area:"general",repetir:"semanal",registro:true});return}
   if(ds.crmcenedit){const [id,f]=ds.crmcenedit.split("|");abrirEvento(id,f);return}
   if(ds.crmrecibir!==undefined){crmRecibir=ds.crmrecibir||null;render();return}
   if(ds.crmverfin){finView="mes";const m=fromKey(ds.crmverfin);anchor=new Date(m.getFullYear(),m.getMonth(),1);location.hash="finanzas";return}
