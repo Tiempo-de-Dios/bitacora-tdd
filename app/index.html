@@ -772,7 +772,8 @@ table.matrix{border-collapse:separate;border-spacing:5px;width:100%;min-width:52
 .evresp1 .evresp{margin-top:0}
 .evang.carga .evsk{color:var(--muted);font-size:15px}
 .evang.err .evtxt{font-size:15px;color:var(--muted)}.evang.err a{color:var(--fg)}
-@media (max-width:640px){.evnav{margin-left:0;width:100%;justify-content:space-between}.evtxt{font-size:16px}}
+/* En celular las flechas van primero: así no cambian de altura cuando el nombre o la cita de la lectura ocupan dos líneas */
+@media (max-width:640px){.evnav{order:-1;margin-left:0;width:100%;justify-content:space-between}.evtxt{font-size:16px}}
 /* Dashboard: vistas día / semana / mes / año */
 .vistas{display:inline-flex;flex-wrap:wrap;gap:4px 22px;background:none;border:0;padding:0}
 .vista{border:0;background:transparent;color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;height:40px;padding:0;border-radius:0;box-shadow:inset 0 -2px 0 transparent;transition:color .25s var(--ease),box-shadow .25s var(--ease)}
