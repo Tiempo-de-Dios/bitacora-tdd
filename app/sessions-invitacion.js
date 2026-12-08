@@ -1,4 +1,4 @@
-/* Invitación de Tiempo de Dios Sessions en vectores (la usa index.html → Operativo → Personas → Sessions).
+/* Invitación de Tiempo de Dios Sessions en vectores (la usa index.html → Operativo → Sessions).
    El diseño es el de Ricardo, medido sobre su imagen de 1080×1440: cada texto se ajusta al ancho que tiene en el original.
    Un mismo diseño se dibuja en canvas (vista previa y JPG en alta) y en jsPDF (PDF vectorial con las fuentes incrustadas).
    Logos: trazados a vector desde los PNG del sitio (img/logo-nav.png y img/logo-footer.png de tiempodedios.mx). */

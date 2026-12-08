@@ -1542,7 +1542,7 @@ input[type=file]{font:400 13px/1.4 var(--body);color:var(--muted)}
 #vProy .pj-top h2,#vProy .tool-h h3,#vProy .ch-top h4{font-weight:800;font-stretch:75%;text-transform:uppercase;font-size:clamp(24px,2.4vw,34px);line-height:1}
 #vProy .box h4,#vProy .kcol h4{font-weight:800;font-stretch:75%;text-transform:uppercase;line-height:1}
 #vProy .tool-h .eyebrow{color:var(--flame);font-weight:600;letter-spacing:.16em}
-/* Invitación de Sessions en Operativo → Personas → Sessions */
+/* Invitación de Sessions en Operativo → Sessions */
 .invbox{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:20px;align-items:center}
 .invtxt{display:flex;flex-direction:column;gap:12px;min-width:0}
 .invprev{aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--surface);display:grid;place-items:center;text-align:center;padding:0}
@@ -1581,7 +1581,7 @@ input[type=file]{font:400 13px/1.4 var(--body);color:var(--muted)}
     <div class="evrow"><label>Tipo<select class="field" id="evTipo"></select></label><label>Calendario<select class="field" id="evArea"></select></label></div>
     <label id="evSembW" hidden><span>Sembradora <small>(quien recibe la sesión; sale en el mensaje de WhatsApp)</small></span><input class="field" id="evSemb" maxlength="120" placeholder="Ej. Priscila Oceguera"></label>
     <label id="evLugarW" hidden><span>Lugar <small>(sale en el registro y en las invitaciones)</small></span><input class="field" id="evLugar" maxlength="160" placeholder="Ej. Capilla de Tiempo de Dios"></label>
-    <div class="evreg" id="evRegW" hidden><label id="evRegL"><input type="checkbox" id="evRegistro"> Registro de asistentes (liga pública y lista en Operativo → Personas → Sessions)</label><label><input type="checkbox" id="evInvitar"> Invitar por correo 15 y 7 días antes</label></div>
+    <div class="evreg" id="evRegW" hidden><label id="evRegL"><input type="checkbox" id="evRegistro"> Registro de asistentes (liga pública y lista en Operativo → Sessions)</label><label><input type="checkbox" id="evInvitar"> Invitar por correo 15 y 7 días antes</label></div>
     <label id="evCancionW" hidden>Canción<select class="field" id="evCancion"></select></label>
     <div class="evrow"><label>Fecha<input type="date" class="field" id="evFecha" required></label><label><span>Hasta el <small>(opcional)</small></span><input type="date" class="field" id="evFin"></label></div>
     <label id="evProdW" hidden>Tipo de producción<select class="field" id="evTipoProd"></select></label>
@@ -2073,10 +2073,11 @@ function shortRange(ws,ms){const r=monthRange(ms);let a=ws,b=addDays(ws,6);if(ke
 function heat(n){return n<=0?"":n<=2?"h1":n<=4?"h2":"h3"}
 
 /* Navegación */
-function scope(){if(route==="equipo")return "team";if(route==="sugerencias")return "sug";if(route==="documentos")return "docs";if(route==="finanzas")return finView==="mes"||finView==="presupuesto"?"month":"finsol";if(route==="dashboard")return {dia:"day",mes:"month",ano:"year"}[dashView]||"week";if(route==="persona")return "week";if(route==="pm")return pmView==="cal"?({dia:"day",mes:"month",ano:"year"}[dashView]||"week"):pmView==="tasks"?"week":pmView;const v=areaView[route];if(v==="entradas"||v==="canciones"||v==="crm"||v==="proyectos")return v;return v==="tasks"||v==="report"?"week":"month"}
+function scope(){if(route==="equipo")return "team";if(route==="sugerencias")return "sug";if(route==="documentos")return "docs";if(route==="finanzas")return finView==="mes"||finView==="presupuesto"?"month":"finsol";if(route==="dashboard")return {dia:"day",mes:"month",ano:"year"}[dashView]||"week";if(route==="persona")return "week";if(route==="pm")return pmView==="cal"?({dia:"day",mes:"month",ano:"year"}[dashView]||"week"):pmView==="tasks"?"week":pmView;const v=areaView[route];if(v==="sessions")return "crm";if(v==="entradas"||v==="canciones"||v==="crm"||v==="proyectos")return v;return v==="tasks"||v==="report"?"week":"month"}
 function readHash(){const h=decodeURIComponent((location.hash||"").replace("#","").split("&")[0]);
   if(h.startsWith("persona/")){route="persona";personaId=h.slice(8);return}
   if(h==="operativo/personas"){route="operativo";areaView.operativo="crm";return}
+  if(h==="operativo/sessions"){route="operativo";areaView.operativo="sessions";return}
   route=(AREAS[h]||h==="pm"||h==="equipo"||h==="dashboard"||h==="finanzas"||h==="sugerencias"||h==="documentos")?h:"dashboard"}
 window.addEventListener("hashchange",()=>{readHash();render();window.scrollTo(0,0)});
 
@@ -2201,7 +2202,7 @@ function dibujar(){
   if(areaView.formacion==="entradas"&&!puedeEntradas())areaView.formacion="tasks";
   if(areaView.musica==="canciones"&&!puedeMusica())areaView.musica="tasks";
   ["legal","marketing"].forEach(a=>{if(areaView[a]==="canciones"&&!puedeCanciones())areaView[a]="tasks"});
-  if(areaView.operativo==="crm"&&perfil&&!puedeCrm())areaView.operativo="tasks";
+  if((areaView.operativo==="crm"||areaView.operativo==="sessions")&&perfil&&!puedeCrm())areaView.operativo="tasks";
   const sinAcceso=A&&!canEdit(route);  // áreas donde la persona no está: no se ven, se piden
   const tabs=F?FIN_TABS:P||sinAcceso?[]:isPM?PM_TABS.filter(([k])=>!PM_SOLO.includes(k)||esPM()):areaTabs(route);const cur=F?finView:P?route:isPM?pmView:areaView[route];
   const counts=F?{solicitudes:puedeFin()?gastos.filter(g=>g.estado==="pendiente").length:0}:P?{}:isPM?{tasks:tasks.filter(t=>t.semana===key(weekStart())&&!t.hecha).length,team:solicitudes.filter(x=>x.estado==="pendiente").length}:tabCounts(route);
@@ -2215,7 +2216,7 @@ function dibujar(){
   if(A&&!canEdit(route))$("periodLabel").textContent=`Sin acceso a ${AREAS[route].n}`;
   if(sc==="docs")$("periodLabel").textContent=`${docsVisibles().length} documentos y ligas en las tareas`;
   if(sc==="sug")$("periodLabel").textContent=`${sugerencias.filter(x=>["nueva","aprobada","en_proceso"].includes(x.estado)).length} sugerencias abiertas`;
-  $("todayP").parentElement.style.display=(A&&!canEdit(route))||sc==="sug"||sc==="docs"||sc==="team"||sc==="entradas"||sc==="canciones"||sc==="crm"||sc==="proyectos"||sc==="finsol"?"none":"";if(sc==="proyectos")$("periodLabel").textContent=loadedP?`Planeación de proyectos · ${proyectos.filter(x=>areaOf(x)==="formacion").length} proyectos`:"Planeación de proyectos";if(sc==="crm"){const hk=key(new Date());$("periodLabel").textContent=loadedCrm?`Personas · ${crmP.length} en la base · ${crmP.filter(p=>p.estado!=="no_interesado"&&p.proxima_fecha&&p.proxima_fecha<=hk).length} seguimientos para hoy`:"Personas"}if(sc==="finsol")$("periodLabel").textContent=finView==="activos"?`Activos · ${dinero(activos.reduce((s,a)=>s+(Number(a.valor)||0),0))} en total`:`Solicitudes de gasto · ${gastos.filter(g=>g.estado==="pendiente").length} por revisar`;if(sc==="canciones")$("periodLabel").textContent=route==="legal"?`Registros de canciones · ${canciones.filter(c=>siguienteEn(c,"legal")).length} en trámite`:route==="marketing"?`Lanzamientos · ${canciones.filter(c=>siguienteEn(c,"marketing")).length} en campaña`:`Canciones por producir · ${canciones.filter(c=>c.etapa!=="completado").length} en proceso`;if(sc==="entradas")$("periodLabel").textContent=`Formulario para formadores · ${entradas.length} entrada${entradas.length===1?"":"s"}`;if(sc==="team")$("periodLabel").textContent=route==="equipo"?`${perfiles.length} persona${perfiles.length===1?"":"s"} en la bitácora`:"Administración del equipo";
+  $("todayP").parentElement.style.display=(A&&!canEdit(route))||sc==="sug"||sc==="docs"||sc==="team"||sc==="entradas"||sc==="canciones"||sc==="crm"||sc==="proyectos"||sc==="finsol"?"none":"";if(sc==="proyectos")$("periodLabel").textContent=loadedP?`Planeación de proyectos · ${proyectos.filter(x=>areaOf(x)==="formacion").length} proyectos`:"Planeación de proyectos";if(sc==="crm"){const hk=key(new Date());$("periodLabel").textContent=areaView.operativo==="sessions"?"Tiempo de Dios Sessions · pase de lista, invitación y mensaje":loadedCrm?`Personas · ${crmP.length} en la base · ${crmP.filter(p=>p.estado!=="no_interesado"&&p.proxima_fecha&&p.proxima_fecha<=hk).length} seguimientos para hoy`:"Personas"}if(sc==="finsol")$("periodLabel").textContent=finView==="activos"?`Activos · ${dinero(activos.reduce((s,a)=>s+(Number(a.valor)||0),0))} en total`:`Solicitudes de gasto · ${gastos.filter(g=>g.estado==="pendiente").length} por revisar`;if(sc==="canciones")$("periodLabel").textContent=route==="legal"?`Registros de canciones · ${canciones.filter(c=>siguienteEn(c,"legal")).length} en trámite`:route==="marketing"?`Lanzamientos · ${canciones.filter(c=>siguienteEn(c,"marketing")).length} en campaña`:`Canciones por producir · ${canciones.filter(c=>c.etapa!=="completado").length} en proceso`;if(sc==="entradas")$("periodLabel").textContent=`Formulario para formadores · ${entradas.length} entrada${entradas.length===1?"":"s"}`;if(sc==="team")$("periodLabel").textContent=route==="equipo"?`${perfiles.length} persona${perfiles.length===1?"":"s"} en la bitácora`:"Administración del equipo";
   // datalists
   const projs=[...new Set(tasks.map(t=>t.proyecto).filter(Boolean))];
   $("projList").innerHTML=projs.map(p=>`<option value="${esc(p)}">`).join("");
@@ -2223,12 +2224,12 @@ function dibujar(){
   $("whoList").innerHTML=people.map(p=>`<option value="${esc(p)}">`).join("");
   // vistas
   const B=A&&!sinAcceso;
-  const show={vTasks:B&&cur==="tasks",vReport:B&&cur==="report",vMonth:B&&cur==="month",vLogros:B&&cur==="logros",vEntradas:B&&cur==="entradas",vPM:isPM&&!PM_SOLO.includes(cur),vPMTasks:isPM&&cur==="tasks",vTeam:isPM&&cur==="team",vPeople:route==="equipo",vPerson:route==="persona",vDash:D||(isPM&&cur==="cal"),vCanciones:B&&cur==="canciones",vCrm:B&&cur==="crm",vProy:B&&cur==="proyectos",vFinanzas:F,vSugerencias:SG,vDocumentos:DC,vSinAcceso:sinAcceso};
+  const show={vTasks:B&&cur==="tasks",vReport:B&&cur==="report",vMonth:B&&cur==="month",vLogros:B&&cur==="logros",vEntradas:B&&cur==="entradas",vPM:isPM&&!PM_SOLO.includes(cur),vPMTasks:isPM&&cur==="tasks",vTeam:isPM&&cur==="team",vPeople:route==="equipo",vPerson:route==="persona",vDash:D||(isPM&&cur==="cal"),vCanciones:B&&cur==="canciones",vCrm:B&&(cur==="crm"||cur==="sessions"),vProy:B&&cur==="proyectos",vFinanzas:F,vSugerencias:SG,vDocumentos:DC,vSinAcceso:sinAcceso};
   Object.entries(show).forEach(([id,v])=>{$(id).hidden=!v});
   if(A){const ro=!canEdit(route);const msg=ro?`Vista de solo lectura. Solo el equipo de ${AREAS[route].n} y la project manager pueden registrar aquí.`:"";
     $("roTasks").hidden=$("roLogros").hidden=!ro;$("roTasks").textContent=$("roLogros").textContent=msg;$("addForm").hidden=ro;$("logroForm").hidden=ro}
   if(sinAcceso){renderSinAcceso();return}
-  if(D||(isPM&&cur==="cal"))renderDashboard();else if(F)renderFinanzas();else if(SG)renderSugerencias();else if(DC)renderDocumentos();else if(route==="equipo")renderPeople();else if(route==="persona")renderPerson();else if(isPM&&cur==="team")renderTeam();else if(isPM&&cur==="tasks")renderPMTasks();else if(isPM)renderPM();else if(cur==="tasks")renderTasks();else if(cur==="report")renderReport();else if(cur==="month")renderMonth();else if(cur==="entradas")renderEntradas();else if(cur==="canciones")renderCanciones();else if(cur==="crm")renderCrm();else if(cur==="proyectos")renderProyectos();else renderLogros();
+  if(D||(isPM&&cur==="cal"))renderDashboard();else if(F)renderFinanzas();else if(SG)renderSugerencias();else if(DC)renderDocumentos();else if(route==="equipo")renderPeople();else if(route==="persona")renderPerson();else if(isPM&&cur==="team")renderTeam();else if(isPM&&cur==="tasks")renderPMTasks();else if(isPM)renderPM();else if(cur==="tasks")renderTasks();else if(cur==="report")renderReport();else if(cur==="month")renderMonth();else if(cur==="entradas")renderEntradas();else if(cur==="canciones")renderCanciones();else if(cur==="crm"||cur==="sessions")renderCrm();else if(cur==="proyectos")renderProyectos();else renderLogros();
 }
 function tabCounts(a){const ws=weekStart(),ms=monthStart(),r=monthRange(ms);
   return {tasks:weekTasksOf(a,ws).filter(t=>!t.hecha).length,report:logRange(key(ws),key(addDays(ws,6)),a).length,month:logRange(r.s,r.e,a).length,logros:logrosRange(r.s,r.e,a).length,entradas:a==="formacion"?entradas.filter(e=>e.estado==="nueva").length:0,canciones:a==="musica"?canciones.filter(c=>c.etapa==="intake").length:a==="legal"||a==="marketing"?canciones.filter(c=>siguienteEn(c,a)).length:0,crm:a==="operativo"&&loadedCrm?crmP.filter(p=>p.estado!=="no_interesado"&&p.proxima_fecha&&p.proxima_fecha<=key(new Date())).length:0}}
@@ -2429,7 +2430,7 @@ const ESTADOS=window.ESTADOS_ENTRADA||[["nueva","Nueva"],["revision","En revisi�
 const ESTADO_N=Object.fromEntries(ESTADOS);
 let entradas=[],loadedE=false,entradasErr="",entradaSel=null,filtroE="todas",esperaRender=false,entradasCh=null;
 function puedeEntradas(){return esPM()||enArea(perfil,"formacion")}
-function areaTabs(a){return a==="formacion"?[...AREA_TABS,["proyectos","Proyectos"],...(puedeEntradas()?[["entradas","Entradas"]]:[])]:a==="musica"&&puedeMusica()?[...AREA_TABS,["canciones","Canciones"]]:a==="legal"&&puedeCanciones()?[...AREA_TABS,["canciones","Registros"]]:a==="marketing"&&puedeCanciones()?[...AREA_TABS,["canciones","Lanzamientos"]]:a==="operativo"&&puedeCrm()?[...AREA_TABS,["crm","Personas"]]:AREA_TABS}
+function areaTabs(a){return a==="formacion"?[...AREA_TABS,["proyectos","Proyectos"],...(puedeEntradas()?[["entradas","Entradas"]]:[])]:a==="musica"&&puedeMusica()?[...AREA_TABS,["canciones","Canciones"]]:a==="legal"&&puedeCanciones()?[...AREA_TABS,["canciones","Registros"]]:a==="marketing"&&puedeCanciones()?[...AREA_TABS,["canciones","Lanzamientos"]]:a==="operativo"&&puedeCrm()?[...AREA_TABS,["sessions","Sessions"],["crm","Personas"]]:AREA_TABS}
 function ligaFormulario(){return location.origin+location.pathname.replace(/[^/]*$/,"")+"entrada/"}
 function vacioE(v){return v==null||(Array.isArray(v)?!v.length:String(v).trim()==="")}
 function aplicaE(c,d){if(!c.si)return true;const v=d[c.si.k];return Array.isArray(v)?v.includes(c.si.v):v===c.si.v}
@@ -4433,7 +4434,7 @@ let crmRecibir=null;
 const MEDIOS_EV=[["invitacion","🤝 Lo invitó alguien"],["instagram","Instagram"],["facebook","Facebook"],["tiktok","TikTok"],["whatsapp","WhatsApp"],["correo","Correo"],["parroquia","Su parroquia o grupo"],["otro","Otro"]];
 function medioTxt(a){if(!a||!a.medio)return "";const r=a.referido&&crmR.find(x=>x.id===a.referido);return a.medio==="invitacion"?`lo invitó ${r?r.nombre:"alguien"}`:a.medio==="otro"?(a.medio_otro||"otro medio"):(MEDIOS_EV.find(m=>m[0]===a.medio)||[,a.medio])[1].replace(/^\S+ /,"")}
 let crmR=[];
-const CRM_VISTAS=[["resumen","Resumen"],["personas","Personas"],["lista","Sessions"],["cumple","Cumpleaños"],["correos","Correos y WhatsApp"]];
+const CRM_VISTAS=[["resumen","Resumen"],["personas","Personas"],["cumple","Cumpleaños"],["correos","Correos y WhatsApp"]];
 let crmP=[],crmA=[],crmS=[],crmD=[],crmM=[],crmB=[],crmCh=null,crmErr="",loadedCrm=false,crmView="resumen",crmSel=null,crmBusq="",crmEst="todos",crmResp="todos",crmOcc=null,crmNueva=false,crmInfo=false,crmBol=null,crmPrevia=false,crmCon=null,crmDonNueva=false,listaBusq="",agBusq="";
 function puedeCrm(){return canEdit("operativo")}
 function verMontos(){return esPM()||puedeFin()}
@@ -4499,6 +4500,9 @@ function renderCrm(){const V=$("vCrm");
   if(crmErr){V.innerHTML=`<div class="readonly">${esc(crmErr)}</div>`;return}
   if(!loadedCrm){V.innerHTML=`<div class="none">Cargando personas…</div>`;return}
   if(crmSel){const p=crmP.find(x=>x.id===crmSel);if(p){V.innerHTML=crmPersonaHTML(p);return}crmSel=null}
+  // Sessions es su propia pestaña de Operativo: el pase de lista sin las vistas de Personas
+  if(areaView.operativo==="sessions"){V.innerHTML=crmPaseLista();return}
+  if(crmView==="lista")crmView="resumen";
   const cuerpo={resumen:crmResumen,personas:crmLista,lista:crmPaseLista,cumple:crmCumpleanos,correos:crmCorreos}[crmView]||crmResumen;
   V.innerHTML=`<div class="vistas crmvistas" role="tablist" aria-label="Personas">${CRM_VISTAS.map(([k,n])=>`<button type="button" role="tab" class="vista" data-crmview="${k}" aria-selected="${crmView===k}">${n}</button>`).join("")}</div>${cuerpo()}`}
 function filtroResp(){return `<label class="crmresp">Responsable <select class="field" data-crmresp="1"><option value="todos" ${crmResp==="todos"?"selected":""}>Todos</option>${perfil?`<option value="${esc(perfil.id)}" ${crmResp===perfil.id?"selected":""}>Solo los míos</option>`:""}<option value="sin" ${crmResp==="sin"?"selected":""}>Sin responsable</option>${perfiles.filter(p=>enArea(p,"operativo")&&(!perfil||p.id!==perfil.id)).map(p=>`<option value="${esc(p.id)}" ${crmResp===p.id?"selected":""}>${esc(p.nombre)}</option>`).join("")}</select></label>`}
@@ -4848,7 +4852,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-crmv
   if(ds.crmcenedit){const [id,f]=ds.crmcenedit.split("|");abrirEvento(id,f);return}
   if(ds.crmrecibir!==undefined){crmRecibir=ds.crmrecibir||null;render();return}
   if(ds.crmverfin){finView="mes";const m=fromKey(ds.crmverfin);anchor=new Date(m.getFullYear(),m.getMonth(),1);location.hash="finanzas";return}
-  if(ds.crmocc){crmOcc=ds.crmocc;crmView="lista";crmSel=null;render();return}
+  if(ds.crmocc){crmOcc=ds.crmocc;areaView.operativo="sessions";crmSel=null;render();return}
   if(ds.crmasis){const [id,est]=ds.crmasis.split("|"),a=crmA.find(x=>x.id===id);if(!a)return;const nuevo=a.estado===est?"registrado":est;  // tocar otra vez el mismo botón lo regresa a «Registrado»
    
     await crmUpd("crm_asistencias",crmA,id,{estado:nuevo,marcado_por:perfil&&perfil.id});return}
@@ -4913,7 +4917,7 @@ function registrarNav(){if(navRestaurando||!perfil)return;const f=fotoNav(),j=JS
 function pintarNav(){$("navAtras").disabled=navIdx<=0;$("navAdelante").disabled=navIdx>=navPila.length-1}
 function irNav(d){const i=navIdx+d;if(i<0||i>=navPila.length)return;const f=navPila[i];navIdx=i;navRestaurando=true;
   Object.assign(areaView,f.areaView);pmView=f.pmView;finView=f.finView;dashView=f.dashView;crmView=f.crmView;crmSel=f.crmSel;cancionSel=f.cancionSel;entradaSel=f.entradaSel;
-  if(location.hash!==f.hash){history.replaceState(null,"",location.pathname+location.search+f.hash);readHash();if(f.hash==="#operativo/personas")areaView.operativo=f.areaView.operativo}
+  if(location.hash!==f.hash){history.replaceState(null,"",location.pathname+location.search+f.hash);readHash();if(f.hash==="#operativo/personas"||f.hash==="#operativo/sessions")areaView.operativo=f.areaView.operativo}
   try{render()}finally{navRestaurando=false}pintarNav();window.scrollTo(0,0)}
 $("navAtras").onclick=()=>irNav(-1);$("navAdelante").onclick=()=>irNav(1);
 
