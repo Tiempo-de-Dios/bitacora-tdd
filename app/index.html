@@ -31,11 +31,11 @@
   --area:var(--flame); --area-ink:var(--night); --area-soft:var(--flame-soft); --on-area:#FFFFFF;
 }
 /* Superficies Night: menú, banda, ventanas, avisos y la fila de cifras. Las variables de la app se vuelven claras adentro */
-.noche,.side,.band,.cropcard,.acctmenu,.toast,.cierrecard,.auth{background:var(--night);color:#fff;
+.noche,.side,.band,.cropcard,.acctmenu,.toast,.cierrecard,.auth,.eliga{background:var(--night);color:#fff;
   --tenue:rgba(255,255,255,.68);--linea:rgba(255,255,255,.18);
   --bg:var(--night);--fg:#fff;--muted:rgba(255,255,255,.68);--line:rgba(255,255,255,.18);--surface:rgba(255,255,255,.06);--area-ink:#fff}
 .cropcard select option,.side select option{color:var(--night);background:#fff}
-:is(.cropcard,.cierrecard,.auth) :is(input,select,textarea){color-scheme:dark}
+:is(.cropcard,.cierrecard,.auth,.eliga) :is(input,select,textarea){color-scheme:dark}
 :is(.side,.band,.cropcard,.acctmenu,.cierrecard,.auth,.eliga) .btn.ghost:hover:not(:disabled){background:#fff;color:var(--night);box-shadow:inset 0 0 0 1px #fff}
 .dtipos{margin:4px 0 10px}
 .trivcard{max-width:560px;width:100%;display:flex;flex-direction:column;gap:12px}
@@ -883,7 +883,7 @@ button.cmore:hover{color:var(--fg)}
 .ccard .mini i{display:block;height:100%;background:var(--area)}
 .cpill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:99px;font:500 11px/1 var(--mono);background:color-mix(in srgb,var(--c) 18%,var(--bg));color:var(--fg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap}
 .ligasart{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;width:100%}
-.ligasart li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
+.ligasart li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--surface);border-radius:10px;padding:8px 10px;font-size:14px}
 .ligasart li b{flex:1;min-width:120px}
 .ligasart li small{font-family:var(--mono);color:var(--muted);font-size:11.5px}
 .ligasart li b{display:flex;flex-direction:column}
@@ -992,7 +992,7 @@ button.cmore:hover{color:var(--fg)}
 .mcolab{font-size:12px;font-weight:700;color:var(--muted)}
 .cdocs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .cdocbtn{border:1px dashed var(--line);background:var(--bg);border-radius:99px;height:26px;padding:0 10px;font:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer}
-.cdocbtn.req{border-color:var(--flame);color:var(--flame)}
+.cdocbtn.req{border-color:var(--flame);color:var(--fg)}
 .cdocbtn:hover{border-style:solid}
 .check14 li.cfase{display:block;border:0;padding:12px 4px 2px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
 .check14 li.sig{background:var(--area-soft);border-radius:8px}
@@ -1477,7 +1477,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .egestion textarea{border:1px solid var(--line);background:transparent;border-radius:12px;padding:10px 14px;min-height:96px;resize:vertical;font:inherit;font-weight:400;color:var(--fg)}
 .ehint{font-weight:500;color:var(--muted);font-size:12px}
 .esec h3{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:800;font-size:clamp(22px,2vw,28px);font-stretch:75%;text-transform:uppercase;line-height:1;margin:0 0 14px}
-.esec h3 .n{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line);color:var(--flame);display:grid;place-items:center;font:600 13px/1 var(--mono);flex:none}
+.esec h3 .n{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--flame);color:var(--fg);display:grid;place-items:center;font:600 13px/1 var(--mono);flex:none}
 .esec dl{margin:0;display:flex;flex-direction:column;gap:16px;border:1px solid var(--line);border-radius:14px;padding:18px}
 .eq dt{font-weight:700;font-size:13.5px;color:var(--muted);margin-bottom:4px}
 .eq dd{margin:0}
@@ -3098,7 +3098,10 @@ function listaMinisterios(){return [MIN_TDD,...[...new Set([...ligas.filter(l=>l
 /* Lista desplegable de ministerios dados de alta, con «Otro…» para escribir uno nuevo */
 function selectMinisterio(attrs,actual){const ms=listaMinisterios();if(actual&&!ms.includes(actual))ms.push(actual);
   return `<select class="field" ${attrs}>${actual?"":`<option value="" selected disabled>Elige el ministerio…</option>`}${ms.map(m=>`<option value="${esc(m)}" ${m===actual?"selected":""}>${esc(m)}</option>`).join("")}<option value="__nuevo">✎ Otro…</option></select>`}
-function chipsColab(nombre,sel,excluir){return listaMinisterios().filter(m=>m!==excluir&&m!==MIN_TDD).map(m=>`<label class="tchip ${sel.includes(m)?"on":""}" style="--c:${colorMin(m)};--on:#fff"><input type="checkbox" name="${nombre}" value="${esc(m)}" ${sel.includes(m)?"checked":""}>${esc(m)}</label>`).join("")}
+// Texto Night o blanco, el que contraste más con el color de fondo (#RRGGBB)
+function tintaSobre(h){const v=/^var\((--[\w-]+)\)$/.exec(h);if(v)h=getComputedStyle(document.documentElement).getPropertyValue(v[1]).trim();
+  const L=x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)},n=parseInt(String(h).slice(1),16);if(isNaN(n))return "#fff";const l=.2126*L(n>>16&255)+.7152*L(n>>8&255)+.0722*L(n&255);return 1.05/(l+.05)>=(l+.05)/.0614?"#fff":"#1B1C1A"}
+function chipsColab(nombre,sel,excluir){return listaMinisterios().filter(m=>m!==excluir&&m!==MIN_TDD).map(m=>`<label class="tchip ${sel.includes(m)?"on":""}" style="--c:${colorMin(m)};--on:${tintaSobre(colorMin(m))}"><input type="checkbox" name="${nombre}" value="${esc(m)}" ${sel.includes(m)?"checked":""}>${esc(m)}</label>`).join("")}
 function tituloDe(c){return (c.data||{}).titulo||"Sin título"}
 function fechaPaso(c,n){const d=(pasosDe(c)[n-1]||[])[3];return c.lanzamiento&&d!=null?key(addDays(fromKey(c.lanzamiento),d)):null}
 function personaPorNombre(n){const l=String(n||"").toLowerCase();return perfiles.find(p=>(p.usuario||"").toLowerCase()===l)||perfiles.find(p=>(p.nombre||"").toLowerCase().startsWith(l))}

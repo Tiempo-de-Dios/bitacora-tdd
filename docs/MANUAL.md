@@ -347,6 +347,7 @@ Discografía pública de tiempodedios.mx. La web llama una sola función de lect
 Formato: fecha · qué cambió · dónde.
 
 - **2026-12-08**
+  - **Contraste en Música:** las cajas Night (`.eliga`: ligas para canciones, agenda para artistas, liga de registro, entradas, scripts) entran al ámbito Night, así que sus filas ya no toman el fondo crema con letra blanca (`.ligasart li` usa `--surface`). Los chips de colaboradores eligen letra Night o blanca según el color del ministerio (`tintaSobre`). Los números de sección (`.esec .n`, `.num` de los formularios) y «📎 Subir…» obligatorio (`.cdocbtn.req`) van en Night con aro o borde Flame, porque Flame sobre crema solo va en texto grande (`index.html`, `formulario.css`).
   - **Sessions, pestaña propia de Operativo:** ya no está dentro de Personas; Operativo queda con Sessions y Personas como pestañas separadas (`areaTabs`, `renderCrm`, `#operativo/sessions`) (`index.html`).
 - **2026-12-07**
   - **Invitación sin «Sessions»:** el diseño ya no lleva esa palabra; el título va en dos líneas: «Tiempo de» en Night y «DIOS» en Flame, un poco más grande (`ref` y `alto` en `FIJOS`), y tampoco el nombre del archivo (`Tiempo-de-Dios-AAAA-MM-DD.pdf`/`.jpg`), el título del PDF, el texto al compartir ni el mensaje de WhatsApp para los inscritos («Te esperamos en Tiempo de Dios»). La liga de registro sigue siendo `/registro/sessions/…` (`sessions-invitacion.js`, `index.html`).
